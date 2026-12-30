@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Votes from '../../rooms/Votes'
 import ConfettiBurst from '../shared/ConfettiBurst'
 import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
 import type { ColorThemeId } from '../shared/types'
@@ -14,6 +15,8 @@ interface WyrArenaTabProps {
   timerSeconds: WyrTimerSeconds
   /** The action for each side, e.g. Stand / Sit, shown in each card's corner. */
   sideLabels: WyrSideLabels
+  /** Names voting for each side from their phones; null while no Brkout Room is open. */
+  votes: { a: string[]; b: string[] } | null
   onPick: (questionId: string, side: WyrSide) => void
   onPrev: () => void
   onNext: () => void
@@ -39,6 +42,7 @@ export default function WyrArenaTab({
   themeId,
   timerSeconds,
   sideLabels,
+  votes,
   onPick,
   onPrev,
   onNext,
@@ -110,7 +114,10 @@ export default function WyrArenaTab({
           onClick={() => handlePick('a')}
         >
           <span className="wyr-side-label">{labelA}</span>
-          {question.a}
+          <span className="wyr-card-text">
+            {question.a}
+            {votes && <Votes names={votes.a} />}
+          </span>
           {burst?.side === 'a' && <ConfettiBurst key={burst.key} theme={themeId} pieceCount={32} onDone={() => setBurst(null)} />}
         </button>
         <div className="wyr-or" aria-hidden="true">OR</div>
@@ -121,13 +128,16 @@ export default function WyrArenaTab({
           onClick={() => handlePick('b')}
         >
           <span className="wyr-side-label">{labelB}</span>
-          {question.b}
+          <span className="wyr-card-text">
+            {question.b}
+            {votes && <Votes names={votes.b} />}
+          </span>
           {burst?.side === 'b' && <ConfettiBurst key={burst.key} theme={themeId} pieceCount={32} onDone={() => setBurst(null)} />}
         </button>
       </div>
 
       <p className="wyr-instruction">
-        {pick ? 'Side picked! Change it or move on.' : 'Debate it out, then tap the side that wins the room.'}
+        {pick ? 'Side picked! Change it or move on.' : votes ? 'Votes land as phones tap. Debate it out, then tap the side that wins the room.' : 'Debate it out, then tap the side that wins the room.'}
       </p>
 
       {timerSeconds > 0 && (

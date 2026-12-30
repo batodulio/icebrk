@@ -10,6 +10,11 @@ function loadSession<T>(key: string, init: () => T): T {
   return store.get(key) as T
 }
 
+/** Forgets everything, so the next person on a shared laptop starts with a clean slate. */
+export function clearSession(): void {
+  store.clear()
+}
+
 /**
  * Drop-in useState replacement whose value is keyed into the session store, so a
  * game module remounting (user left and came back) resumes where it was. Values

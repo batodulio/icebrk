@@ -3,6 +3,8 @@ import { useId, useRef, type ReactNode } from 'react'
 export interface HowToPlayContent {
   /** One short instruction per step; rendered as a numbered list. */
   steps: ReactNode[]
+  /** What changes when players join a Brkout Room from their phones. */
+  room: ReactNode[]
   /** The hype line that closes the card. */
   cheer: ReactNode
 }
@@ -16,7 +18,7 @@ interface HowToPlayProps extends HowToPlayContent {
  * Built on the native <dialog>, which brings Escape-to-close, focus trapping,
  * and an inert page behind it without any extra code.
  */
-export default function HowToPlay({ gameTitle, steps, cheer }: HowToPlayProps) {
+export default function HowToPlay({ gameTitle, steps, room, cheer }: HowToPlayProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -67,6 +69,16 @@ export default function HowToPlay({ gameTitle, steps, cheer }: HowToPlayProps) {
                 <li key={i}>{step}</li>
               ))}
             </ol>
+
+            <div className="how-to-play-room">
+              <h3>With a Brkout Room</h3>
+              <ul>
+                <li>Tap <b>Open a Brkout Room</b>. Players enter the 4-character code on their phones and they’re in.</li>
+                {room.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ul>
+            </div>
 
             <p className="how-to-play-cheer">{cheer}</p>
 

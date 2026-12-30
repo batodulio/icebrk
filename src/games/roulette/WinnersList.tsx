@@ -1,3 +1,4 @@
+import { PlayerAvatar } from '../../components/Mascot'
 import type { Winner } from '../shared/types'
 
 interface WinnersListProps {
@@ -30,6 +31,7 @@ export default function WinnersList({ winners, onReset }: WinnersListProps) {
         {newestFirst.map((w) => (
           <div className="winner-item" key={w.id}>
             <span className="winner-medal">{medalFor(w.place)}</span>
+            <PlayerAvatar name={w.name} mouth="laugh" />
             <span className="winner-name">{w.name}</span>
           </div>
         ))}

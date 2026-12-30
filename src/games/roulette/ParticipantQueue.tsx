@@ -1,3 +1,4 @@
+import { PlayerAvatar } from '../../components/Mascot'
 import type { Participant } from '../shared/types'
 
 interface ParticipantQueueProps {
@@ -18,6 +19,7 @@ export default function ParticipantQueue({ participants, wonParticipantIds, acti
           const active = p.id === activeWinnerId
           return (
             <div key={p.id} className={`queue-item ${active ? 'active' : ''} ${won && !active ? 'won' : ''}`}>
+              <PlayerAvatar name={p.name} />
               {p.name}
               {won && <span className="queue-won-mark" aria-label="Already won"> 🏆</span>}
             </div>

@@ -1,5 +1,5 @@
 // Would You Rather-specific types. The question deck and discussion-timer options
-// are unique to this game — shared building blocks (UtilitySelect, themes, sound,
+// are unique to this game — shared building blocks (OptionPicker, themes, sound,
 // confetti) come from src/games/shared.
 
 export interface WyrQuestion {

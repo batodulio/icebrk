@@ -184,8 +184,8 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
     <p>We're all about genuine connection and fun. Create instant bonding and memories with friends, zero setup needed!</p>
     <div class="hero-meta">
       <span class="chip">🎉 6 games live</span>
-      <span class="chip">⚡ React 19 + Vite on Azure</span>
-      <span class="chip">🔐 Accounts &amp; cloud save on Azure SQL</span>
+      <span class="chip">⚡ React 19 + Vite on Vercel</span>
+      <span class="chip">🔐 Accounts &amp; cloud save on Supabase</span>
       <span class="chip">🇵🇭 Built in Manila</span>
     </div>
   </div>
@@ -196,7 +196,7 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
   <div class="tabbar-inner" role="tablist" aria-label="IceBrk overview sections">
     <button class="tab" id="tab-about" role="tab" aria-selected="true" aria-controls="panel-about" onclick="showTab('about')">🎈 What IceBrk is</button>
     <button class="tab" id="tab-arch" role="tab" aria-selected="false" aria-controls="panel-arch" onclick="showTab('arch')">🛠️ How it's built</button>
-    <button class="tab" id="tab-azure" role="tab" aria-selected="false" aria-controls="panel-azure" onclick="showTab('azure')">🗺️ What's next</button>
+    <button class="tab" id="tab-next" role="tab" aria-selected="false" aria-controls="panel-next" onclick="showTab('next')">🗺️ What's next</button>
   </div>
 </nav>
 
@@ -316,9 +316,9 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
     <div class="wrap">
       <div class="eyebrow">Accounts</div>
       <h2 class="section-title">Set it up once, reuse it every event.</h2>
-      <p class="section-sub">Signing up asks for a username and a password — that's the whole form. From there, every game setup a host types in follows them to any device they log in from.</p>
+      <p class="section-sub">Hosts pick a username and password. From there, every game setup they type in follows them to any device they log in from.</p>
       <div class="grid g4">
-        <div class="card"><h3>👤 Username signup</h3><p>Three to twenty characters, letters, numbers, and underscores. Quick enough to finish on a phone before the event starts.</p></div>
+        <div class="card"><h3>🔑 Easy accounts</h3><p>A username and password is all it takes. Quick enough to finish on a phone before the event starts.</p></div>
         <div class="card"><h3>💾 Autosave</h3><p>Edits save quietly in the background while you type, so your board is waiting the next time you open it.</p></div>
         <div class="card"><h3>🔒 Your row only</h3><p>Database rules scope every read and write to the signed-in host, so setups stay private per account.</p></div>
         <div class="card"><h3>🎮 Guest play</h3><p>Prefer to jump straight in? Every game runs beautifully while logged out, held in the browser for the session.</p></div>
@@ -332,7 +332,7 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
       <h2 class="section-title">From landing page to laughter.</h2>
       <div class="steps">
         <div class="step"><h4>Open IceBrk and browse the library</h4><p>The landing page shows every game with its emoji, name, and one-line hook.</p></div>
-        <div class="step"><h4>Create an account (optional, and quick)</h4><p>A username and password unlock cloud save across devices.</p></div>
+        <div class="step"><h4>Create an account (optional, and quick)</h4><p>A username and password unlocks cloud save across devices.</p></div>
         <div class="step"><h4>Customize the game</h4><p>Type your questions or names, set the timer, pick a color theme.</p></div>
         <div class="step"><h4>Switch to the Play Arena</h4><p>Share the screen with the room and start the round.</p></div>
         <div class="step"><h4>Celebrate the winners</h4><p>Confetti, sound, and a winners list close the loop on every round.</p></div>
@@ -424,13 +424,13 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
     <div class="wrap">
       <div class="eyebrow">End-to-end architecture</div>
       <h2 class="section-title">From a laptop commit to a room full of players.</h2>
-      <p class="section-sub">Everything running in production today, in order: source control, continuous delivery, hosting, the browser app, and the managed data layer behind it. One Node process serves the site and the API, reaching the database through an identity Azure manages, which keeps the whole stack free of stored credentials.</p>
-      <div class="note note-green"><b>Live on Azure, entirely on always-free tiers — $0/month.</b> Hosting moved here from Vercel + Supabase in August 2026. The reasoning, and what was considered instead, is in the <b>What's next</b> tab.</div>
+      <p class="section-sub">Everything running in production today, in order: source control, deploys, hosting, the browser app, and the data layer behind it. Vercel serves the site from its CDN and runs the API as one function; the API is the only thing that talks to the Supabase database, with a key that lives in Vercel's environment variables.</p>
+      <div class="note note-green"><b>Live on Vercel + Supabase, on free plans — $0/month.</b> Hosting ran on Azure from August to December 2026 and moved here in December 2026. The reasoning is in the <b>What's next</b> tab.</div>
 
       <div class="diagram-shell">
         <svg viewBox="0 0 1200 780" role="img" aria-labelledby="asTitle asDesc" width="100%">
-          <title id="asTitle">IceBrk architecture on Azure</title>
-          <desc id="asDesc">GitHub Actions builds the app and deploys it with azure/webapps-deploy to Azure App Service on the F1 Free plan. The app uses Easy Auth for sign-in, Express to serve the SPA and the API, and a system-assigned managed identity to reach Azure SQL Database on the free offer, where Row Level Security scopes rows to each host.</desc>
+          <title id="asTitle">IceBrk architecture on Vercel and Supabase</title>
+          <desc id="asDesc">A push to GitHub triggers a Vercel build that lints, typechecks, and builds the Vite app. Vercel serves the built site from its CDN and rewrites every /api request to one Node.js function running the Express API. The API checks usernames and passwords, issues its own signed session cookie, and reads and writes Supabase Postgres over HTTPS with a server-only secret key. Row Level Security is on with no policies, so Supabase's public keys reach nothing.</desc>
           <defs>
             <marker id="as-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" fill="#22223B"/>
@@ -440,78 +440,78 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
             </marker>
           </defs>
 
-          <!-- CI/CD band -->
+          <!-- Deploy band -->
           <rect x="24" y="24" width="1152" height="188" rx="24" fill="#F2EFE4"/>
-          <text x="48" y="52" font-family="Poppins,sans-serif" font-size="12" font-weight="700" letter-spacing="2.4" fill="#7A786E">CI/CD · GITHUB ACTIONS (FREE)</text>
+          <text x="48" y="52" font-family="Poppins,sans-serif" font-size="12" font-weight="700" letter-spacing="2.4" fill="#7A786E">DEPLOYS · GIT PUSH → VERCEL (HOBBY, FREE)</text>
 
           <rect x="48" y="64" width="300" height="132" rx="18" fill="#22223B"/>
           <circle cx="332" cy="80" r="20" fill="#8338EC"/>
           <text x="70" y="98" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#FFFDF7">🐙 GitHub repo</text>
-          <text x="70" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,253,247,0.82)">batodulio/icebrk · main</text>
-          <text x="70" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,253,247,0.82)">src/ · server.js · db/azure-sql-schema.sql</text>
-          <text x="70" y="168" font-family="Poppins,sans-serif" font-size="11.5" fill="rgba(255,253,247,0.66)">App registration gh-icebrk-deploy holds a</text>
-          <text x="70" y="184" font-family="Poppins,sans-serif" font-size="11.5" fill="rgba(255,253,247,0.66)">federated credential — short-lived tokens only</text>
+          <text x="70" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,253,247,0.82)">batodulio/icebrk</text>
+          <text x="70" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,253,247,0.82)">src/ · server/ · api/ · vercel.json</text>
+          <text x="70" y="168" font-family="Poppins,sans-serif" font-size="11.5" fill="rgba(255,253,247,0.66)">main → production</text>
+          <text x="70" y="184" font-family="Poppins,sans-serif" font-size="11.5" fill="rgba(255,253,247,0.66)">every other branch → its own preview URL</text>
 
           <line x1="354" y1="130" x2="404" y2="130" stroke="#22223B" stroke-width="3" marker-end="url(#as-ah)"/>
 
           <rect x="410" y="64" width="330" height="132" rx="18" fill="#FFFFFF" stroke="#1A56C4" stroke-width="3"/>
           <circle cx="716" cy="86" r="13" fill="#1A56C4"/>
-          <text x="432" y="98" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#22223B">⚙️ Build job</text>
-          <text x="432" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">npm ci → lint → typecheck → vite build</text>
-          <text x="432" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">npm prune --omit=dev (runtime deps only)</text>
-          <text x="432" y="168" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">ubuntu-latest · Node 22</text>
-          <text x="432" y="188" font-family="Poppins,sans-serif" font-size="12" font-weight="600" fill="#1A56C4">azure/login@v2 with OIDC</text>
+          <text x="432" y="98" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#22223B">⚙️ Vercel build</text>
+          <text x="432" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">npm install → lint → typecheck → vite build</text>
+          <text x="432" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">A failing check stops the deploy</text>
+          <text x="432" y="168" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Node 24 · Vite preset</text>
+          <text x="432" y="188" font-family="Poppins,sans-serif" font-size="12" font-weight="600" fill="#1A56C4">Configured in vercel.json</text>
 
           <line x1="746" y1="130" x2="796" y2="130" stroke="#22223B" stroke-width="3" marker-end="url(#as-ah)"/>
 
           <rect x="802" y="64" width="350" height="132" rx="18" fill="#1A56C4"/>
           <circle cx="1136" cy="82" r="22" fill="#38B6FF"/>
           <circle cx="1140" cy="184" r="14" fill="#F47920"/>
-          <text x="824" y="98" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">🚀 azure/webapps-deploy@v3</text>
-          <text x="824" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">app-name: icebrk-app · package: .</text>
-          <text x="824" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">Startup command: node server.js</text>
-          <text x="824" y="168" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">Role: Website Contributor on the group</text>
-          <text x="824" y="188" font-family="Poppins,sans-serif" font-size="12" font-weight="700" fill="#FFD23F">~2 minutes per deploy</text>
+          <text x="824" y="98" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">🚀 Deployment</text>
+          <text x="824" y="122" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">dist/ → Vercel's global CDN</text>
+          <text x="824" y="144" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">api/index.js → one Node.js function</text>
+          <text x="824" y="168" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.9)">Function region sin1 (Singapore)</text>
+          <text x="824" y="188" font-family="Poppins,sans-serif" font-size="12" font-weight="700" fill="#FFD23F">Instant Rollback to the previous deploy</text>
 
           <path d="M977,200 V226 H400 V250" fill="none" stroke="#1A56C4" stroke-width="3" marker-end="url(#as-ah-b)" stroke-linejoin="round"/>
 
-          <!-- Azure band -->
+          <!-- Runtime band -->
           <rect x="24" y="250" width="1152" height="382" rx="24" fill="#FFFFFF" stroke="#1A56C4" stroke-width="3"/>
-          <text x="48" y="282" font-family="Poppins,sans-serif" font-size="12" font-weight="700" letter-spacing="2.4" fill="#1A56C4">AZURE · RESOURCE GROUP AZ-RG-ICEBRK-TEST-01 · SOUTHEAST ASIA</text>
+          <text x="48" y="282" font-family="Poppins,sans-serif" font-size="12" font-weight="700" letter-spacing="2.4" fill="#1A56C4">RUNTIME · VERCEL + SUPABASE</text>
 
           <rect x="48" y="300" width="700" height="312" rx="18" fill="#FFFDF7" stroke="#38B6FF" stroke-width="3"/>
-          <text x="68" y="330" font-family="'Baloo 2',sans-serif" font-size="18" font-weight="800" fill="#22223B">🌐 App Service icebrk-app — F1 Free · Linux · Node 22</text>
-          <text x="68" y="350" font-family="Poppins,sans-serif" font-size="12" fill="#7A786E">60 CPU-minutes/day · 1 GB RAM · 1 GB storage · plan AZ-ASP-ICEBRK-TEST-01</text>
+          <text x="68" y="330" font-family="'Baloo 2',sans-serif" font-size="18" font-weight="800" fill="#22223B">🌐 Vercel — CDN + one function</text>
+          <text x="68" y="350" font-family="Poppins,sans-serif" font-size="12" fill="#7A786E">Hobby plan · 1M function invocations and 100 GB transfer a month</text>
 
           <rect x="68" y="364" width="660" height="64" rx="14" fill="#8338EC"/>
-          <text x="86" y="388" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Easy Auth — /.auth/login/aad · /.auth/me · /.auth/logout</text>
-          <text x="86" y="410" font-family="Poppins,sans-serif" font-size="12" fill="rgba(255,255,255,0.9)">Microsoft provider · injects x-ms-client-principal-id, stripping any the client sends</text>
+          <text x="86" y="388" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Routing — vercel.json</text>
+          <text x="86" y="410" font-family="Poppins,sans-serif" font-size="12" fill="rgba(255,255,255,0.9)">/api/* → the function · /assets/* cached a year · every other path → index.html · CSP, HSTS</text>
 
           <rect x="68" y="440" width="660" height="64" rx="14" fill="#1A56C4"/>
-          <text x="86" y="464" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Express (server.js) — one process serves everything</text>
-          <text x="86" y="486" font-family="Poppins,sans-serif" font-size="12" fill="rgba(255,255,255,0.9)">static dist/ · GET+PUT /api/settings/:gameId · SPA fallback · CSP, HSTS, nosniff</text>
+          <text x="86" y="464" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Express (server/app.js) — the whole API in one function</text>
+          <text x="86" y="486" font-family="Poppins,sans-serif" font-size="12" fill="rgba(255,255,255,0.9)">/api/auth/* · /api/settings/:gameId · /api/images · /api/rooms · username + password</text>
 
           <rect x="68" y="516" width="660" height="80" rx="14" fill="#FFD23F"/>
-          <text x="86" y="540" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#22223B">System-assigned managed identity</text>
-          <text x="86" y="562" font-family="Poppins,sans-serif" font-size="12" fill="#22223B">Passwordless sign-in to Azure SQL — the connection string retires entirely</text>
-          <text x="86" y="582" font-family="Poppins,sans-serif" font-size="12" fill="#22223B">App settings hold addressing only: SQL_SERVER · SQL_DATABASE</text>
+          <text x="86" y="540" font-family="'Baloo 2',sans-serif" font-size="14" font-weight="700" fill="#22223B">Environment variables — server side only</text>
+          <text x="86" y="562" font-family="Poppins,sans-serif" font-size="12" fill="#22223B">SUPABASE_URL · SUPABASE_SECRET_KEY · SESSION_SECRET</text>
+          <text x="86" y="582" font-family="Poppins,sans-serif" font-size="12" fill="#22223B">Kept in Vercel project settings, out of the repo and out of the browser bundle</text>
 
           <rect x="772" y="300" width="380" height="176" rx="18" fill="#00A651"/>
           <circle cx="1124" cy="322" r="28" fill="#FFD23F"/>
           <circle cx="792" cy="462" r="14" fill="#38B6FF"/>
-          <text x="792" y="334" font-family="'Baloo 2',sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">🗄️ Azure SQL — icebrk-test</text>
-          <text x="792" y="358" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">Server sql-icebrk-test · Entra-only auth</text>
-          <text x="792" y="378" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">Free offer: 100,000 vCore-sec + 32 GB</text>
-          <text x="792" y="398" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">Serverless · auto-pause on</text>
-          <text x="792" y="418" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">dbo.game_settings — one row per host per game</text>
-          <text x="792" y="438" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">RLS filters and blocks on SESSION_CONTEXT</text>
-          <text x="814" y="458" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">User [icebrk-app] FROM EXTERNAL PROVIDER</text>
+          <text x="792" y="334" font-family="'Baloo 2',sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">🗄️ Supabase Postgres</text>
+          <text x="792" y="358" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">Free plan · 500 MB database</text>
+          <text x="792" y="378" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">hosts — accounts with scrypt password hashes</text>
+          <text x="792" y="398" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">public.game_settings — one row per host per game</text>
+          <text x="792" y="418" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">public.clue_images — Jeopardy pictures</text>
+          <text x="792" y="438" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">RLS on with zero policies for public keys</text>
+          <text x="814" y="458" font-family="Poppins,sans-serif" font-size="12.5" fill="rgba(255,255,255,0.92)">Reached over HTTPS by supabase-js</text>
 
           <rect x="772" y="492" width="380" height="120" rx="18" fill="#FFFDF7" stroke="#F47920" stroke-width="3"/>
-          <text x="792" y="522" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#22223B">📈 Application Insights</text>
-          <text x="792" y="546" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">5 GB/month ingestion free</text>
-          <text x="792" y="566" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Server logs, cold starts, failed queries</text>
-          <text x="792" y="590" font-family="Poppins,sans-serif" font-size="12" font-weight="600" fill="#F47920">Log stream shows errors as they happen</text>
+          <text x="792" y="522" font-family="'Baloo 2',sans-serif" font-size="16" font-weight="700" fill="#22223B">📈 Logs</text>
+          <text x="792" y="546" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Vercel runtime logs: each failed route and its error</text>
+          <text x="792" y="566" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Supabase API logs: every query the function sent</text>
+          <text x="792" y="590" font-family="Poppins,sans-serif" font-size="12" font-weight="600" fill="#F47920">Short retention on free plans — check them soon</text>
 
           <path d="M732,556 H750 V386 H768" fill="none" stroke="#00A651" stroke-width="3" marker-end="url(#as-ah)" stroke-linejoin="round"/>
           <path d="M732,472 H756 V546 H768" fill="none" stroke="#22223B" stroke-width="3" marker-end="url(#as-ah)" stroke-linejoin="round"/>
@@ -520,11 +520,11 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
           <rect x="24" y="658" width="1152" height="106" rx="24" fill="#F2EFE4"/>
           <rect x="48" y="680" width="700" height="66" rx="18" fill="#FFFFFF" stroke="#38B6FF" stroke-width="3"/>
           <text x="70" y="706" font-family="'Baloo 2',sans-serif" font-size="15" font-weight="700" fill="#22223B">🖥️ Host's browser — React 19 SPA</text>
-          <text x="70" y="728" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">One origin for the HTML, /api, and /.auth — the session cookie rides along</text>
+          <text x="70" y="728" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">One origin for the site and /api — the session cookie rides along</text>
 
           <rect x="772" y="680" width="380" height="66" rx="18" fill="#FFFFFF" stroke="#F47920" stroke-width="3"/>
-          <text x="792" y="706" font-family="'Baloo 2',sans-serif" font-size="15" font-weight="700" fill="#22223B">🌐 icebrk-app-*.azurewebsites.net</text>
-          <text x="792" y="728" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Free managed TLS · custom domain from the Shared tier</text>
+          <text x="792" y="706" font-family="'Baloo 2',sans-serif" font-size="15" font-weight="700" fill="#22223B">🌐 *.vercel.app</text>
+          <text x="792" y="728" font-family="Poppins,sans-serif" font-size="12.5" fill="#7A786E">Free managed TLS · custom domains on Hobby</text>
 
           <path d="M300,676 V638" fill="none" stroke="#1A56C4" stroke-width="3" marker-end="url(#as-ah-b)"/>
           <text x="316" y="656" font-family="Poppins,sans-serif" font-size="11.5" font-weight="700" fill="#1A56C4">HTTPS</text>
@@ -532,10 +532,10 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
       </div>
       <div class="legend">
         <span><i style="background:#22223B;"></i> GitHub</span>
-        <span><i style="background:#1A56C4;"></i> App Service</span>
-        <span><i style="background:#8338EC;"></i> Identity</span>
-        <span><i style="background:#00A651;"></i> Azure SQL</span>
-        <span><i style="background:#F47920;"></i> Telemetry &amp; domain</span>
+        <span><i style="background:#1A56C4;"></i> Vercel</span>
+        <span><i style="background:#8338EC;"></i> Routing</span>
+        <span><i style="background:#00A651;"></i> Supabase</span>
+        <span><i style="background:#F47920;"></i> Logs &amp; domain</span>
       </div>
     </div>
   </section>
@@ -551,44 +551,43 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
           <ul>
             <li><b>Vite 6</b> dev server with hot module replacement (<code>npm run dev</code>) — runs the SPA exactly as a signed-out guest sees it</li>
             <li><b>TypeScript 6</b> — <code>npm run typecheck</code> via <code>tsc --noEmit</code></li>
-            <li><b>ESLint 9</b> flat config covering the React app and the Node host</li>
-            <li><b>npm start</b> runs the real Express host against <code>dist/</code></li>
-            <li><code>az login</code> lets the same code reach the live database locally, because the connection uses <code>azure-active-directory-default</code></li>
+            <li><b>ESLint 9</b> flat config covering the React app and the Node API</li>
+            <li><b>npm start</b> runs <code>server/local.js</code>: the built <code>dist/</code> plus the real API, with the same headers Vercel sends</li>
+            <li><b>.env.local</b> holds the three server variables for local runs; git ignores it, and <code>.env.example</code> explains each one</li>
           </ul>
         </div>
 
         <div class="bordered b-blue">
-          <h4>2 · Source control &amp; CI/CD</h4>
+          <h4>2 · Source control &amp; deploys</h4>
           <ul>
-            <li><b>GitHub</b> — <code>batodulio/icebrk</code>, deploys from <code>main</code></li>
-            <li><b>GitHub Actions</b> — <code>.github/workflows/azure-app-service.yml</code></li>
-            <li><b>Gates</b> — lint and typecheck run before any deploy, so only a passing build reaches Azure</li>
-            <li><b>OIDC federated credential</b> on app registration <code>gh-icebrk-deploy</code>, scoped to <code>repo:batodulio/icebrk:ref:refs/heads/main</code></li>
-            <li><b>Preflight steps</b> report whether each secret resolved and the exact subject GitHub asserts — printing booleans in place of values</li>
-            <li><b>Role</b> — Website Contributor on the resource group, rather than subscription-wide Contributor</li>
+            <li><b>GitHub</b> — <code>batodulio/icebrk</code>, connected to the Vercel project</li>
+            <li><b>Production</b> — every push to <code>main</code></li>
+            <li><b>Previews</b> — every other branch and pull request gets its own URL</li>
+            <li><b>Gates</b> — the build command runs lint and typecheck before <code>vite build</code>, so only a passing build ships</li>
+            <li><b>Rollback</b> — Instant Rollback in the Vercel dashboard returns production to the previous deploy</li>
           </ul>
         </div>
 
         <div class="bordered b-sky">
-          <h4>3 · Hosting</h4>
+          <h4>3 · Hosting (Vercel)</h4>
           <ul>
-            <li><b>Azure App Service</b> <code>icebrk-app</code> — F1 Free, Linux, Node 22, Southeast Asia</li>
-            <li><b>Startup command</b> <code>node server.js</code></li>
-            <li><b>Deployed artefact</b> — the repo with <code>dist/</code> built and dev dependencies pruned</li>
-            <li><b>App settings</b> — <code>SQL_SERVER</code> and <code>SQL_DATABASE</code>, addressing only</li>
-            <li><b>Free-tier shape</b> — 60 CPU-minutes/day, single shared instance, app unloads after 20 minutes idle</li>
+            <li><b>Static site</b> — <code>dist/</code> on Vercel's CDN; hashed files under <code>/assets/</code> cached for a year</li>
+            <li><b>Function</b> — <code>api/index.js</code>, Node 24, region <code>sin1</code> next to the database</li>
+            <li><b>Routing</b> — <code>vercel.json</code> rewrites <code>/api/*</code> to the function and every other path to <code>index.html</code>, so <code>/jeopardy</code> resolves</li>
+            <li><b>Security headers</b> — CSP, HSTS, nosniff, frame-ancestors none, set in <code>vercel.json</code> for every response</li>
+            <li><b>Environment variables</b> — <code>SUPABASE_URL</code>, <code>SUPABASE_SECRET_KEY</code>, <code>SESSION_SECRET</code></li>
           </ul>
         </div>
 
         <div class="bordered b-green">
-          <h4>4 · The Express host (server.js)</h4>
+          <h4>4 · The API (server/app.js)</h4>
           <ul>
-            <li><b>Static</b> — <code>express.static(dist)</code> with a one-year cache, safe because Vite emits hashed filenames</li>
-            <li><b>API</b> — <code>GET</code> and <code>PUT /api/settings/:gameId</code></li>
-            <li><b>SPA fallback</b> — every other GET returns <code>index.html</code>, so <code>/jeopardy</code> resolves</li>
+            <li><b>Auth</b> — <code>/api/auth/{signup,login,logout,me}</code>; username + password (scrypt), then a 30-day HMAC-signed HttpOnly cookie</li>
+            <li><b>Settings</b> — <code>GET</code> and <code>PUT /api/settings/:gameId</code>, 64 KB per setup</li>
+            <li><b>Pictures</b> — <code>/api/images</code>, type checked from the file's own bytes, 300 KB each, 150 per host</li>
+            <li><b>Brkout Rooms</b> — <code>/api/rooms</code>: players join with a 4-character code, phones poll for the game, 50 players per room, gone after 12 hours</li>
             <li><b>Unknown /api paths 404</b> rather than returning the HTML shell</li>
-            <li><b>Security headers</b> — CSP, HSTS, nosniff, frame-ancestors none, and a suppressed <code>x-powered-by</code></li>
-            <li><b>Rate limit</b> — 120 requests/minute per caller, protecting the daily CPU and monthly vCore budgets</li>
+            <li><b>Rate limit</b> — 120 requests/minute per caller, counted per function instance</li>
           </ul>
         </div>
 
@@ -599,19 +598,19 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
             <li><b>useCloudSync</b> — loads the saved row once, then autosaves every change with a 900 ms debounce</li>
             <li><b>Unmount flush</b> — a pending edit is written with <code>keepalive</code> so quick navigation keeps it</li>
             <li><b>Guest play</b> — a 401 from <code>/api</code> means "stay in session memory", so signed-out hosts keep the full experience</li>
-            <li><b>authClient</b> — reads <code>/.auth/me</code>, handling both the App Service and Static Web Apps response shapes</li>
+            <li><b>authClient</b> — reads <code>/api/auth/me</code>; the browser holds the session only as an HttpOnly cookie</li>
           </ul>
         </div>
 
         <div class="bordered b-sun">
           <h4>6 · Data &amp; identity</h4>
           <ul>
-            <li><b>Easy Auth</b> — Microsoft provider handles the credentials, so they stay outside the app</li>
-            <li><b>Managed identity</b> — the app's own Azure identity signs in to SQL, leaving every credential out of the codebase</li>
-            <li><b>Azure SQL</b> <code>icebrk-test</code> — free offer, serverless with auto-pause, Entra-only authentication</li>
-            <li><b>One table</b> — <code>dbo.game_settings</code>, keyed on <code>(user_id, game_id)</code>, payload validated by an <code>ISJSON</code> constraint</li>
-            <li><b>Row Level Security</b> — filter and block predicates over <code>SESSION_CONTEXT</code></li>
-            <li><b>Schema of record</b> — <code>db/azure-sql-schema.sql</code></li>
+            <li><b>Accounts</b> — <code>public.hosts</code>: a username and a salted scrypt password hash</li>
+            <li><b>Supabase Postgres</b> — reached by <code>@supabase/supabase-js</code> over HTTPS, one request per query</li>
+            <li><b>Secret key</b> — used only inside the function; the browser talks to <code>/api</code> and never to Supabase</li>
+            <li><b>Isolation</b> — every query filters on the user id from the signed cookie</li>
+            <li><b>Row Level Security</b> — on, with zero policies, and public roles hold zero grants: the publishable key reaches nothing</li>
+            <li><b>Schema of record</b> — <code>db/supabase-schema.sql</code></li>
           </ul>
         </div>
 
@@ -623,31 +622,22 @@ footer{background:var(--ink);color:var(--white);padding:38px 0 26px;}
     <div class="wrap">
       <div class="eyebrow">Data model</div>
       <h2 class="section-title">One table, six games.</h2>
-      <p class="section-sub">What used to be six Postgres tables with jsonb columns is a single table keyed on the caller and the game, with the game's own settings stored as validated JSON.</p>
+      <p class="section-sub">Each host has one row per game, keyed on the host and the game, with the game's own settings stored as jsonb. Accounts and Jeopardy pictures sit in their own tables beside it.</p>
       <div class="codewrap">
-        <span class="codelabel">db/azure-sql-schema.sql</span>
-<pre class="code">CREATE TABLE dbo.game_settings (
-  user_id     nvarchar(128) NOT NULL,   -- Easy Auth principal id (stable object id)
-  game_id     varchar(32)   NOT NULL,   -- roulette | jeopardy | bingo | ...
-  payload     nvarchar(max) NOT NULL
-    CONSTRAINT ck_game_settings_json CHECK (ISJSON(payload) = 1),
-  updated_at  datetime2     NOT NULL
-    CONSTRAINT df_game_settings_updated DEFAULT sysutcdatetime(),
-  CONSTRAINT pk_game_settings PRIMARY KEY (user_id, game_id)
+        <span class="codelabel">db/supabase-schema.sql</span>
+<pre class="code">create table public.game_settings (
+  user_id     uuid        not null references auth.users (id) on delete cascade,
+  game_id     varchar(32) not null,   -- roulette | jeopardy | bingo | ...
+  payload     jsonb       not null,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, game_id)
 );
 
--- Visible only to the identity the connection declared for itself
-CREATE FUNCTION dbo.fn_rls_current_user(@user_id nvarchar(128))
-RETURNS TABLE WITH SCHEMABINDING
-AS RETURN SELECT 1 AS allowed
-WHERE @user_id = CAST(SESSION_CONTEXT(N'user_id') AS nvarchar(128));
-
-CREATE SECURITY POLICY dbo.game_settings_rls
-  ADD FILTER PREDICATE dbo.fn_rls_current_user(user_id) ON dbo.game_settings,
-  ADD BLOCK PREDICATE  dbo.fn_rls_current_user(user_id) ON dbo.game_settings AFTER INSERT
-  WITH (STATE = ON);</pre>
+-- Only the server's secret key gets through
+alter table public.game_settings enable row level security;
+revoke all on public.game_settings from anon, authenticated;</pre>
       </div>
-      <div class="note"><b>Row Level Security applies to administrators too.</b> A plain <code>SELECT</code> in the portal query editor returns an empty result, because the session has yet to declare an identity — which looks like missing data and is not. Adopt an identity with <code>sp_set_session_context</code> first, or lift the policy briefly and put it back.</div>
+      <div class="note"><b>The Table Editor shows every host's rows.</b> The Supabase dashboard works as the database owner, so it sees everything — that is expected. Row Level Security here keeps Supabase's public keys out; the API's own <code>user_id</code> filter is what keeps hosts apart.</div>
     </div>
   </section>
 
@@ -659,10 +649,10 @@ CREATE SECURITY POLICY dbo.game_settings_rls
         <div class="step"><h4>The host types in the Customize tab</h4><p>React state updates immediately and the surface re-renders, so editing stays instant.</p></div>
         <div class="step"><h4>sessionStore keeps the value in memory</h4><p>Navigating to the library and back returns the host to the same board, signed in or not.</p></div>
         <div class="step"><h4>useCloudSync starts a 900 ms debounce</h4><p>Rapid keystrokes collapse into a single write instead of one request per character.</p></div>
-        <div class="step"><h4>The browser PUTs to /api/settings/:gameId</h4><p>Same origin, so the Easy Auth session cookie travels with it automatically.</p></div>
-        <div class="step"><h4>Express resolves the caller</h4><p>It reads <code>x-ms-client-principal-id</code>, a header the platform strips from inbound requests and re-injects itself — so a browser is unable to forge one. Identity comes from the header alone, leaving the request body out of it.</p></div>
-        <div class="step"><h4>One batch sets the identity and writes</h4><p><code>sp_set_session_context</code> and the <code>MERGE</code> run together, guaranteeing the same pooled connection so the security predicate sees the right host. Splitting them across two calls would risk applying one host's identity to another's connection.</p></div>
-        <div class="step"><h4>Row Level Security has the final word</h4><p>Postgres-style isolation, enforced in the database: the block predicate refuses a row stamped with anyone else's id, whatever the application layer believes.</p></div>
+        <div class="step"><h4>The browser PUTs to /api/settings/:gameId</h4><p>Same origin, so the HttpOnly session cookie travels with it automatically.</p></div>
+        <div class="step"><h4>Vercel hands the request to the function</h4><p><code>vercel.json</code> rewrites every <code>/api/*</code> path to <code>api/index.js</code>, and Express routes on the original path.</p></div>
+        <div class="step"><h4>Express resolves the caller</h4><p>It checks the cookie's HMAC signature against <code>SESSION_SECRET</code> and takes the user id from inside it. Identity comes from the signed cookie alone; the request body has no say in it.</p></div>
+        <div class="step"><h4>One upsert writes the row</h4><p>supabase-js sends the setup to Supabase, keyed on <code>(user_id, game_id)</code>, so a returning host updates their own row in place.</p></div>
       </div>
     </div>
   </section>
@@ -674,11 +664,11 @@ CREATE SECURITY POLICY dbo.game_settings_rls
         <span class="card-blob" style="bottom:-60px;right:-34px;width:140px;height:140px;background:var(--vitality-green);"></span>
         <span class="card-blob" style="top:44%;left:24px;width:14px;height:14px;background:var(--sky-blue);"></span>
         <h3>The stack in one line</h3>
-        <p style="margin-bottom:14px;">Push to <code style="background:rgba(255,255,255,.18);color:#fff;">main</code> → GitHub Actions builds and signs in with OIDC → Azure App Service F1 runs one Express process behind Easy Auth → managed identity reaches Azure SQL, where Row Level Security scopes every row to the host who made it. Every credential in that chain is issued and rotated by Azure.</p>
+        <p style="margin-bottom:14px;">Push to <code style="background:rgba(255,255,255,.18);color:#fff;">main</code> → Vercel lints, typechecks, and builds → the CDN serves the site and one function runs the Express API → hosts log in with a username and password → supabase-js reaches Supabase Postgres with a key that lives only on the server.</p>
         <div class="pill-row">
-          <span class="pill p-ink">GitHub Actions</span><span class="pill p-blue">App Service F1</span><span class="pill p-purple">Easy Auth</span>
-          <span class="pill p-green">Azure SQL free offer</span><span class="pill p-green">Row Level Security</span><span class="pill p-orange">App Insights</span>
-          <span class="pill p-sky">React 19 · Node 22</span><span class="pill p-sun">$0 / month</span>
+          <span class="pill p-ink">GitHub</span><span class="pill p-blue">Vercel Hobby</span><span class="pill p-purple">Username + password</span>
+          <span class="pill p-green">Supabase Free</span><span class="pill p-green">Postgres + RLS</span><span class="pill p-orange">Preview URLs</span>
+          <span class="pill p-sky">React 19 · Node 24</span><span class="pill p-sun">$0 / month</span>
         </div>
       </div>
     </div>
@@ -686,13 +676,13 @@ CREATE SECURITY POLICY dbo.game_settings_rls
 
 </main>
 
-<main class="panel" id="panel-azure" role="tabpanel" aria-labelledby="tab-azure" hidden>
+<main class="panel" id="panel-next" role="tabpanel" aria-labelledby="tab-next" hidden>
 
   <section>
     <div class="wrap">
       <div class="eyebrow">Roadmap</div>
       <h2 class="section-title">What's next, and what we chose along the way.</h2>
-      <p class="section-sub">The Azure migration is done and live. What follows is the queue of things worth doing next, and a record of the decisions that shaped the current design — so the reasoning survives longer than anyone's memory of it.</p>
+      <p class="section-sub">IceBrk runs on Vercel and Supabase. What follows is the queue of things worth doing next, and a record of the decisions that shaped the current design — so the reasoning survives longer than anyone's memory of it.</p>
     </div>
   </section>
 
@@ -704,17 +694,17 @@ CREATE SECURITY POLICY dbo.game_settings_rls
         <table class="tbl">
           <thead><tr><th>Item</th><th>Why</th><th>Cost</th><th>Effort</th></tr></thead>
           <tbody>
-            <tr><td><b>Branded email + password sign-in</b></td><td>Add Entra External ID as a custom OIDC provider in Easy Auth. Hosts sign up with an IceBrk-branded flow instead of a Microsoft account</td><td class="num">$0 to 50k MAU</td><td>Portal configuration only — the client-principal header is identical, so the code stays as it is</td></tr>
-            <tr><td><b>Custom domain</b></td><td>A party-game link gets pasted into group chats, and the generated hostname reads like infrastructure</td><td class="num">~$9.49/mo (Shared D1)<br />TLS needs Basic B1</td><td>DNS record plus a tier change</td></tr>
-            <tr><td><b>Always On</b></td><td>Removes the cold start the first visitor of the evening pays after 20 minutes idle</td><td class="num">Basic B1</td><td>One toggle, once on a paid tier</td></tr>
-            <tr><td><b>Deployment slots</b></td><td>Staging deploys and swap-to-production, closing the gap left by losing PR previews</td><td class="num">Standard tier</td><td>Slot plus a workflow change</td></tr>
-            <tr><td><b>Alerts on the free limits</b></td><td>Know before a quota runs out rather than after: SQL <i>Free amount remaining</i>, App Insights daily cap</td><td class="num">$0</td><td>Minutes, in the portal</td></tr>
-            <tr><td><b>Retire the old stack</b></td><td>Decommission the Vercel project and Supabase project so there is one obvious place things run</td><td class="num">$0</td><td>Delete, once confident</td></tr>
+            <tr><td><b>Custom domain</b></td><td>A party-game link gets pasted into group chats, and a branded name reads warmer than a generated one</td><td class="num">Domain only</td><td>Add it in Vercel, then point DNS at it</td></tr>
+            <tr><td><b>Pictures to Supabase Storage</b></td><td>Jeopardy pictures share the 500 MB database with everything else; Storage has its own 1 GB and keeps the database for setups</td><td class="num">$0</td><td>A private bucket and the three <code>/api/images</code> routes</td></tr>
+            <tr><td><b>Shared rate limits</b></td><td>Each function instance counts on its own today; a shared store such as Redis makes the limits exact</td><td class="num">Free tiers exist</td><td>One store and the <code>rateLimiter</code> function</td></tr>
+            <tr><td><b>Keep the database awake</b></td><td>Supabase Free pauses a project after a week of quiet; a paid plan keeps it running all year</td><td class="num">Supabase Pro</td><td>A plan change, once IceBrk sees steady use</td></tr>
+            <tr><td><b>More ways to sign in</b></td><td>Facebook, Apple, or a one-tap email link for hosts who prefer them; Supabase Auth offers each one as a switch</td><td class="num">$0</td><td>Turn on the provider, add one button</td></tr>
+            <tr><td><b>Tidy the Azure leftovers</b></td><td>The <code>AZURE_*</code> GitHub secrets and the <code>gh-icebrk-deploy</code> app registration outlived the Azure app</td><td class="num">$0</td><td>Delete in GitHub settings and Entra ID</td></tr>
             <tr><td><b>Game #7</b></td><td>The library grows from what hosts actually ask for on the Suggest a Game page</td><td class="num">$0</td><td>A new module — the shared kit carries the rest</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="note note-blue"><b>Nothing in this list is load-bearing.</b> The stack works, costs nothing, and keeps every credential out of the codebase. Each row buys a specific improvement, and the first one — branded sign-in — is the only one that changes what hosts experience.</div>
+      <div class="note note-blue"><b>Every item here is optional.</b> The stack works, costs $0, and keeps every secret in Vercel's settings. Each row buys a specific improvement, and the first one — a custom domain — is the one hosts notice first.</div>
     </div>
   </section>
 
@@ -723,42 +713,45 @@ CREATE SECURITY POLICY dbo.game_settings_rls
       <div class="eyebrow">Decision record</div>
       <h2 class="section-title">Why it looks like this.</h2>
       <div class="grid g2">
-        <div class="bordered b-blue">
-          <h4>App Service over Static Web Apps</h4>
+        <div class="bordered b-sun">
+          <h4>Username + password</h4>
           <ul>
-            <li>Static Web Apps offers 2 free custom domains and PR preview environments — genuinely better on both counts</li>
-            <li>But registering a <i>custom</i> auth provider there requires the Standard plan at about $9/month</li>
-            <li>App Service Easy Auth accepts any OIDC provider on the free tier, which keeps branded email-and-password sign-up reachable at $0</li>
-            <li>Preserving that path mattered more than the domain, so App Service won</li>
-            <li>The cost is real: the custom domain waits for a paid tier, and a cold start follows 20 minutes idle</li>
+            <li>Hosts need only a username and password; the database holds a salted scrypt hash, never the password</li>
+            <li>The server runs both kinds of sign-in and keeps only its own signed cookie, so the browser holds zero tokens</li>
+            <li>The trade: accounts hold no email, so a forgotten password has no self-serve reset yet</li>
+          </ul>
+        </div>
+        <div class="bordered b-blue">
+          <h4>Vercel for hosting</h4>
+          <ul>
+            <li>Every branch gets a preview URL, which the App Service free tier lacked</li>
+            <li>Custom domains come with the Hobby plan, where App Service needed a paid tier</li>
+            <li>A deploy is a git push, with zero CI credentials to set up — the Azure OIDC setup took a long debugging session</li>
+            <li>The Azure web app was no longer running by December 2026, so the move started from a clean slate</li>
           </ul>
         </div>
         <div class="bordered b-green">
-          <h4>Azure SQL over Cosmos DB</h4>
+          <h4>Supabase through the API, never from the browser</h4>
           <ul>
-            <li>Cosmos free tier stays warm and matches the old jsonb documents exactly — the tidier technical fit</li>
-            <li>Azure SQL keeps Row Level Security <i>in the database</i>, closest to what the Postgres policies did</li>
-            <li>T-SQL and the portal query editor were the more familiar tools for this team</li>
-            <li>The cost is auto-pause: the first query after idle takes tens of seconds</li>
-            <li>Cosmos remains a clean swap if cold starts ever become the thing that hurts</li>
+            <li>The <code>/api</code> routes and the session cookie work the same as before, so saved games, pictures, and autosave carried over unchanged</li>
+            <li>The secret key stays on the server, and the browser bundle carries no database key at all</li>
+            <li>RLS with zero policies locks the public keys out, as a second layer behind the API</li>
           </ul>
         </div>
         <div class="bordered b-purple">
-          <h4>Managed identity over a connection string</h4>
+          <h4>supabase-js over a direct Postgres connection</h4>
           <ul>
-            <li>The database trusts an identity Azure rotates internally, so nothing needs storing or rotating by hand</li>
-            <li>App settings carry addressing only — <code>SQL_SERVER</code> and <code>SQL_DATABASE</code> are safe in a screenshot</li>
-            <li>The server is set to Entra-only authentication, which removes the SQL admin password entirely</li>
-            <li><code>azure-active-directory-default</code> means the same code works locally after <code>az login</code></li>
+            <li>Each query is one HTTPS request, which suits functions that start and stop freely</li>
+            <li>There is no connection pool to exhaust when Vercel runs many copies at once</li>
+            <li>TLS uses the public certificate chain, so there is no database certificate to manage</li>
           </ul>
         </div>
         <div class="bordered b-orange">
-          <h4>OIDC over a publish profile</h4>
+          <h4>One Express function over many small ones</h4>
           <ul>
-            <li>A federated credential scoped to one repo and one branch replaces a long-lived deployment secret</li>
-            <li>Basic authentication stays switched off on the app, closing that path entirely</li>
-            <li>It cost a long debugging session to get right — the original app registration held a client ID Entra could not resolve, and every check short of the error message passed</li>
-            <li>Rebuilding the registration cleanly fixed it, and the workflow now prints its own diagnostics so the next failure explains itself</li>
+            <li>The routes share sessions, rate limits, and validation, so they live together in <code>server/app.js</code></li>
+            <li>The same app runs on a laptop under <code>npm start</code>, so a production build is easy to try before it ships</li>
+            <li>One function means one cold start to warm, and one place to read logs</li>
           </ul>
         </div>
       </div>
@@ -771,24 +764,25 @@ CREATE SECURITY POLICY dbo.game_settings_rls
       <h2 class="section-title">What each service gives, and what IceBrk spends.</h2>
       <div class="tbl-scroll">
         <table class="tbl">
-          <thead><tr><th>Service</th><th>Always-free allowance</th><th>What IceBrk uses</th><th>At the ceiling</th></tr></thead>
+          <thead><tr><th>Service</th><th>Free allowance</th><th>What IceBrk uses</th><th>At the ceiling</th></tr></thead>
           <tbody>
-            <tr><td>App Service F1</td><td class="num">60 CPU-min/day · 1 GB RAM<br />1 GB storage · 10 apps</td><td>Static serving plus a few queries per host</td><td>The app answers 403 until the daily quota resets</td></tr>
-            <tr><td>Azure SQL free offer</td><td class="num">100,000 vCore-sec/mo<br />32 GB data + 32 GB backup<br />up to 10 databases</td><td>~55 hours of active compute a month at the 0.5 vCore floor</td><td>Auto-pause until next month, chosen at create time so the bill holds at $0</td></tr>
-            <tr><td>Application Insights</td><td class="num">5 GB/month ingestion</td><td>Server logs and errors</td><td>Per-GB charges — capped with a daily volume limit</td></tr>
-            <tr><td>GitHub Actions</td><td class="num">Unlimited (public repo)</td><td>~2 minutes per deploy</td><td>Public repos stay unlimited</td></tr>
-            <tr><td>Entra ID</td><td class="num">Included</td><td>One app registration for CI, one for the app's identity</td><td>External ID bills only past 50,000 monthly active users</td></tr>
+            <tr><td>Vercel Hobby — functions</td><td class="num">1M invocations/mo<br />4 h Active CPU · 360 GB-hrs memory</td><td>One invocation per API call. A 30-player, 30-minute Brkout Room uses about 28,000</td><td>Hobby stays within its caps; more usage means moving to Pro</td></tr>
+            <tr><td>Vercel Hobby — CDN</td><td class="num">100 GB transfer/mo<br />1M CDN requests/mo</td><td>The static site, about 100 KB gzipped of script per visit</td><td>Same as above</td></tr>
+            <tr><td>Vercel function request body</td><td class="num">4.5 MB</td><td>Pictures cap at 300 KB and setups at 64 KB, well inside it</td><td>—</td></tr>
+            <tr><td>Supabase Free — database</td><td class="num">500 MB per project</td><td>Setups are small; pictures are the bulk, up to 45 MB per host at the 150-picture cap</td><td>Move pictures to Storage before this fills (see the queue)</td></tr>
+            <tr><td>Supabase Free — egress</td><td class="num">5 GB/mo</td><td>Setup loads and picture fetches; browsers cache each picture for a year</td><td>Upgrade, or trim picture traffic</td></tr>
+            <tr><td>Supabase Free — Auth</td><td class="num">50,000 monthly active users</td><td>One per host who signs in during the month</td><td>Upgrade to Supabase Pro</td></tr>
+            <tr><td>Supabase Free — activity</td><td class="num">Paused after 1 week idle<br />2 active projects</td><td>One project</td><td>Restore from the dashboard; data stays put</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="note note-green"><b>Running total: $0/month.</b> The only line items that could start a bill are an Azure DNS zone (avoidable by leaving DNS at the registrar), Microsoft Defender for SQL (left off deliberately — its trial bills about $15/database/month afterwards), and a tier change made on purpose.</div>
-      <p style="margin-top:24px;font-size:13.5px;color:var(--slate);">Allowances verified August 16, 2026 against
-        <a href="https://learn.microsoft.com/en-us/azure/app-service/overview-hosting-plans">App Service plans</a>,
-        <a href="https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-provider-openid-connect">App Service OIDC auth</a>,
-        <a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer">Azure SQL free offer</a>,
-        <a href="https://learn.microsoft.com/en-us/azure/cosmos-db/free-tier">Cosmos DB free tier</a>,
-        <a href="https://azure.microsoft.com/en-us/pricing/details/microsoft-entra-external-id/">Entra External ID pricing</a>, and
-        <a href="https://docs.github.com/billing/managing-billing-for-github-actions/about-billing-for-github-actions">GitHub Actions billing</a>.
+      <div class="note note-green"><b>Running total: $0/month.</b> Vercel Hobby is for personal, non-commercial projects; charging for IceBrk would mean moving to Vercel Pro.</div>
+      <p style="margin-top:24px;font-size:13.5px;color:var(--slate);">Allowances read December 13, 2026 from
+        <a href="https://vercel.com/pricing">Vercel pricing</a>,
+        <a href="https://vercel.com/docs/limits">Vercel limits</a>,
+        <a href="https://vercel.com/docs/functions/limitations">Vercel Functions limits</a>,
+        <a href="https://supabase.com/pricing">Supabase pricing</a>, and
+        <a href="https://supabase.com/docs/guides/platform/billing-on-supabase">Supabase billing</a>.
       </p>
     </div>
   </section>
@@ -805,12 +799,12 @@ CREATE SECURITY POLICY dbo.game_settings_rls
         <a href="README.md">README</a>
       </div>
     </div>
-    <div class="footer-bottom">© 2026 IceBrk. Bonding made simple. · Architecture current as of August 16, 2026.</div>
+    <div class="footer-bottom">© 2026 IceBrk. Bonding made simple. · Architecture current as of December 13, 2026.</div>
   </div>
 </footer>
 
 <script>
-var TABS = ['about', 'arch', 'azure'];
+var TABS = ['about', 'arch', 'next'];
 function showTab(name){
   if (TABS.indexOf(name) === -1) name = 'about';
   TABS.forEach(function(id){

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as authClient from '../lib/authClient'
+import { closeHostRoom } from '../rooms/hostRoom'
+import { clearSession } from '../games/shared/sessionStore'
 import type { AuthUser } from '../lib/authClient'
 
 interface AuthContextValue {
@@ -8,7 +10,7 @@ interface AuthContextValue {
   /** True until the first session check resolves, avoiding a "Log in" flash for returning hosts. */
   loading: boolean
   /** Both reject with an AuthError whose message is ready to show. */
-  signIn: (username: string, password: string) => Promise<void>
+  logIn: (username: string, password: string) => Promise<void>
   signUp: (username: string, password: string) => Promise<void>
   signOut: () => Promise<void>
 }
@@ -16,14 +18,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: false,
-  signIn: async () => {},
+  logIn: async () => {},
   signUp: async () => {},
   signOut: async () => {},
 })
 
 /**
- * App-wide auth state, backed by the /api/auth endpoints. The server keeps the
- * session in an HttpOnly cookie, so a signed-in host stays signed in across
+ * App-wide auth state, backed by the /api/auth endpoints. Hosts log
+ * in with a username and password (see AuthPage), and the server keeps the session in an HttpOnly cookie, so a signed-in host stays signed in across
  * refreshes and every /api call is authenticated automatically.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -44,13 +46,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signIn = async (username: string, password: string) => {
-    setUser(await authClient.signIn(username, password))
-  }
-
-  const signUp = async (username: string, password: string) => {
-    setUser(await authClient.signUp(username, password))
-  }
+  const logIn = async (username: string, password: string) => setUser(await authClient.logIn(username, password))
+  const signUp = async (username: string, password: string) => setUser(await authClient.signUp(username, password))
 
   const signOut = async () => {
     try {
@@ -58,12 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: unknown) {
       console.error('[auth] sign-out request failed:', error)
     } finally {
+      closeHostRoom()
+      clearSession()
       setUser(null)
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, logIn, signUp, signOut }}>{children}</AuthContext.Provider>
   )
 }
 

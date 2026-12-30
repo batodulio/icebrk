@@ -45,9 +45,9 @@ export default [
     },
   },
 
-  // Node code: the App Service host and the Vite config.
+  // Node code: the API (server/, and its Vercel entry in api/) and the Vite config.
   {
-    files: ['server.js', 'vite.config.js'],
+    files: ['server/**/*.js', 'api/**/*.js', 'vite.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

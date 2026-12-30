@@ -67,7 +67,7 @@ export default function JpdCluePicture({ image, clueLabel, onChange }: JpdCluePi
     <div className="jpd-clue-picture">
       {image && <img className="jpd-pic-thumb" src={image} alt={`Picture for ${clueLabel}`} />}
       <button type="button" className="jpd-pic-btn" onClick={() => fileRef.current?.click()} disabled={busy}>
-        {busy ? 'Adding…' : image ? '🖼️ Change picture' : '🖼️ Add picture'}
+        {busy ? 'Adding…' : image ? 'Change picture' : 'Add a picture'}
       </button>
       {image && !busy && (
         <button type="button" className="participant-remove" onClick={remove} aria-label={`Remove picture for ${clueLabel}`}>

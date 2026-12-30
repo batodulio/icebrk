@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useHostRoom, usePublishToRoom } from '../../rooms/hostRoom'
+import { withRoomPlayers } from '../../rooms/views'
 import GameShell from '../shared/GameShell'
 import type { HowToPlayContent } from '../shared/HowToPlay'
 import { useParticipants } from '../shared/useParticipants'
@@ -26,13 +28,16 @@ const TABS: GameTabDefinition[] = [
 // Opened from the "i" at the right of the game header.
 const HOW_TO_PLAY: HowToPlayContent = {
   steps: [
-    <>Type or paste everyone's names in <b>Customize Game</b>, one per line.</>,
-    <>Pick a spin time and a color theme.</>,
-    <>Open <b>Play Arena</b> and put the wheel on the big screen.</>,
-    <>Tap <b>Spin the Wheel</b> and count down together as it slows.</>,
-    <>Cheer for the winner, then tap <b>Spin Again</b>. Each winner moves to the winners list, so every spin finds someone new.</>,
+    <>In <b>Customize Game</b>, type or paste everyone’s names, one per line.</>,
+    <>Pick a <b>Spin time</b> and a color theme, then tap <b>Go to Play Arena</b>.</>,
+    <>Put the wheel on the big screen and tap <b>Spin the Wheel</b>. Count down together as it slows!</>,
+    <>Cheer for the winner, then tap <b>Spin Again</b>. Winners move to the winners list, so every spin finds someone new.</>,
     <>Winner stepped away? Tap <b>Withdraw</b> to put them back on the wheel.</>,
-    <>Keep spinning for raffles, prizes, or picking who goes next.</>,
+    <>Tap <b>Reset</b> on the winners list to bring everyone back for another round.</>,
+  ],
+  room: [
+    <>Everyone who joins lands on the wheel by themselves, right beside any names you typed.</>,
+    <>Phones show the spin, and the winner’s phone lights up with the good news.</>,
   ],
   cheer: 'Drumroll, please… may the luckiest name win! 🥁🍀',
 }
@@ -68,13 +73,28 @@ export default function RouletteGame({ onExit }: RouletteGameProps) {
     },
   )
 
+  // Typed names plus everyone in the Brkout Room. Held still while the wheel turns:
+  // a late joiner would shift the wedges under the pointer, so they land after the spin.
+  const room = useHostRoom()
+  const heldRef = useRef<Participant[]>([])
+  if (!spinning) heldRef.current = withRoomPlayers(roster.participants, room.players)
+  const everyone = heldRef.current
+
   // Winners come off the wheel: once someone wins they can't win again. The full
   // roster stays intact (Customize Game keeps everyone), so resetting the winners
   // list puts everybody back in play.
   const wonParticipantIds = new Set(winners.map((w) => w.participantId))
-  const eligibleParticipants = roster.participants.filter((p) => !wonParticipantIds.has(p.id))
+  const eligibleParticipants = everyone.filter((p) => !wonParticipantIds.has(p.id))
 
   const activeWinnerId = winners.length > 0 ? winners[winners.length - 1].participantId : null
+
+  usePublishToRoom({
+    game: 'roulette',
+    count: everyone.length,
+    spinning,
+    winner: winners.at(-1)?.name ?? null,
+    winners: winners.map((w) => w.name),
+  })
 
   const handleSpinComplete = (winner: Participant) => {
     setSpinning(false)
@@ -96,7 +116,7 @@ export default function RouletteGame({ onExit }: RouletteGameProps) {
 
   return (
     <GameShell
-      emoji="🎯"
+      gameId="roulette"
       title="Roulette"
       tagline="Spin the wheel, crown a winner"
       tabs={TABS}
@@ -108,15 +128,17 @@ export default function RouletteGame({ onExit }: RouletteGameProps) {
       {activeTab === 'customize' && (
         <CustomizeGameTab
           roster={roster}
+          playerCount={everyone.length}
           spinSeconds={spinSeconds}
           onSpinSecondsChange={setSpinSeconds}
           themeId={themeId}
           onThemeChange={setThemeId}
+          onPlay={() => handleTabChange('arena')}
         />
       )}
       {activeTab === 'arena' && (
         <PlayArenaTab
-          roster={roster.participants}
+          roster={everyone}
           eligibleParticipants={eligibleParticipants}
           wonParticipantIds={wonParticipantIds}
           winners={winners}

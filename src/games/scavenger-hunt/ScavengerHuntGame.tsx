@@ -1,3 +1,7 @@
+import { useHostRoom, usePublishToRoom } from '../../rooms/hostRoom'
+import { answerFor } from '../../rooms/views'
+import UndoToast from '../shared/UndoToast'
+import { useUndo } from '../shared/useUndo'
 import { useState } from 'react'
 import GameShell from '../shared/GameShell'
 import type { HowToPlayContent } from '../shared/HowToPlay'
@@ -23,12 +27,16 @@ const TABS: GameTabDefinition[] = [
 // Opened from the "i" at the right of the game header.
 const HOW_TO_PLAY: HowToPlayContent = {
   steps: [
-    <>Build your hunt list in <b>Customize Game</b>, or play the starter list. Pick items people can find where you're playing.</>,
-    <>Set the hunt timer and a color theme.</>,
-    <>Play solo or in teams, and open <b>Play Arena</b> on the big screen.</>,
-    <>Tap <b>Start the Hunt</b> and send everyone searching!</>,
+    <>In <b>Customize Game</b>, build your hunt list or play the starter list. Paste a whole list to add it in one go.</>,
+    <>Set the <b>Hunt timer</b>, then tap <b>Go to Play Arena</b> and put the board on the big screen.</>,
+    <>Tap <b>Start the Hunt</b> and send everyone searching, solo or in teams!</>,
     <>When someone brings an item back or shows a photo of it, tap it to check it off.</>,
-    <>Find every item before time's up to win the big celebration! 🎉</>,
+    <>Find every item before time’s up to win the big celebration! 🎉</>,
+  ],
+  room: [
+    <>The list goes to every phone. Hunters tap what they find, and their faces pop up on that item.</>,
+    <>Ask to see it, then tap the item to confirm it for everyone.</>,
+    <>The top hunters show under the board. Tap <b>Reset Hunt</b> to start a fresh race.</>,
   ],
   cheer: 'Ready, set, hunt! Move fast, look everywhere, and bring it home! 🏃💨',
 }
@@ -46,6 +54,8 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
   // Session-persisted: survives navigating away and back, resets on page refresh.
   const [items, setItems] = useSessionState<HuntItem[]>('sch:items', buildStarterItems)
   const [foundIds, setFoundIds] = useSessionState<Set<string>>('sch:found', () => new Set())
+  // Names one hunt: a new one clears every phone's checklist.
+  const [round, setRound] = useSessionState<string>('sch:round', () => crypto.randomUUID())
   const [minutes, setMinutes] = useSessionState<HuntMinutes>('sch:minutes', () => DEFAULT_HUNT_MINUTES)
   const [themeId, setThemeId] = useSessionState<ColorThemeId>('sch:theme', () => 'colorful')
 
@@ -58,11 +68,33 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
       setMinutes(row.hunt_minutes)
       setThemeId(row.theme_id)
       setFoundIds(new Set())
+      setRound(crypto.randomUUID())
     },
   )
 
-  const addItem = (text: string) => {
-    setItems((current) => (current.length >= MAX_ITEMS ? current : [...current, createItem(text)]))
+  const room = useHostRoom()
+  const hunters = room.players
+    .map((p) => {
+      const claimed = answerFor<unknown>(p, round)
+      return { name: p.name, found: Array.isArray(claimed) ? items.filter((i) => claimed.includes(i.id)).map((i) => i.id) : [] }
+    })
+    .filter((h) => h.found.length > 0)
+
+  usePublishToRoom({ game: 'scavenger-hunt', round, items, found: items.filter((i) => foundIds.has(i.id)).map((i) => i.id) })
+
+  const undo = useUndo()
+  /** Call before replacing the list: offers to put everything back as it is now. */
+  const offerListBack = (message: string) =>
+    undo.offer({
+      message,
+      undo: () => {
+        setItems(items)
+        setFoundIds(foundIds)
+      },
+    })
+
+  const addItems = (texts: string[]) => {
+    setItems((current) => [...current, ...texts.map(createItem)].slice(0, MAX_ITEMS))
   }
 
   const updateItem = (id: string, text: string) => {
@@ -70,6 +102,7 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
   }
 
   const removeItem = (id: string) => {
+    offerListBack('Item removed.')
     setItems((current) => current.filter((item) => item.id !== id))
     setFoundIds((current) => {
       if (!current.has(id)) return current
@@ -80,11 +113,13 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
   }
 
   const restoreItems = () => {
+    offerListBack('Starter list is in.')
     setItems(buildStarterItems())
     setFoundIds(new Set())
   }
 
   const clearItems = () => {
+    offerListBack('List cleared.')
     setItems([])
     setFoundIds(new Set())
   }
@@ -102,12 +137,13 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
   }
 
   const resetHunt = () => {
+    setRound(crypto.randomUUID())
     setFoundIds(new Set())
   }
 
   return (
     <GameShell
-      emoji="🔍"
+      gameId="scavenger-hunt"
       title="Scavenger Hunt"
       tagline="Find it, snap it, win it"
       tabs={TABS}
@@ -119,7 +155,7 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
       {activeTab === 'customize' && (
         <SchCustomizeTab
           items={items}
-          onAdd={addItem}
+          onAdd={addItems}
           onUpdate={updateItem}
           onRemove={removeItem}
           onRestore={restoreItems}
@@ -128,6 +164,7 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
           onMinutesChange={setMinutes}
           themeId={themeId}
           onThemeChange={setThemeId}
+          onPlay={() => setActiveTab('arena')}
         />
       )}
       {activeTab === 'arena' && (
@@ -136,10 +173,12 @@ export default function ScavengerHuntGame({ onExit }: ScavengerHuntGameProps) {
           foundIds={foundIds}
           themeId={themeId}
           minutes={minutes}
+          hunters={hunters}
           onToggleFound={toggleFound}
           onReset={resetHunt}
         />
       )}
+      <UndoToast undo={undo} />
     </GameShell>
   )
 }

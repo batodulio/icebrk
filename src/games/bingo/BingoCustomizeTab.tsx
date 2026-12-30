@@ -1,5 +1,7 @@
-import UtilitySelect from '../shared/UtilitySelect'
-import { COLOR_THEME_LIST, COLOR_THEMES } from '../shared/themes'
+import CustomizeLayout from '../shared/CustomizeLayout'
+import OptionPicker from '../shared/OptionPicker'
+import ThemePicker from '../shared/ThemePicker'
+import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
 import type { ColorThemeId } from '../shared/types'
 import { AUTO_CALL_OPTIONS, BINGO_LETTERS, CARD_COUNT_OPTIONS, type AutoCallSeconds, type BingoCard } from './types'
 
@@ -12,14 +14,7 @@ interface BingoCustomizeTabProps {
   onAutoCallChange: (value: AutoCallSeconds) => void
   themeId: ColorThemeId
   onThemeChange: (value: ColorThemeId) => void
-}
-
-// Playful labels per auto-call pace.
-const AUTO_CALL_LABELS: Record<AutoCallSeconds, string> = {
-  0: '🎙️ Call manually',
-  5: '⚡ Every 5 seconds',
-  8: '🎈 Every 8 seconds',
-  12: '🐢 Every 12 seconds',
+  onPlay: () => void
 }
 
 /**
@@ -35,54 +30,43 @@ export default function BingoCustomizeTab({
   onAutoCallChange,
   themeId,
   onThemeChange,
+  onPlay,
 }: BingoCustomizeTabProps) {
   const theme = COLOR_THEMES[themeId]
 
   return (
-    <div className="customize-tab">
-      <div className="customize-settings">
-        <h3 className="customize-settings-title">⚙️ Game Settings</h3>
-        <div className="setup-tab">
-          <UtilitySelect
-            label="Auto-Call Pace"
-            accent="var(--sky-blue)"
-            value={String(autoCallSeconds)}
-            options={AUTO_CALL_OPTIONS.map((s) => ({ value: String(s), label: AUTO_CALL_LABELS[s] }))}
-            onChange={(value) => onAutoCallChange(Number(value) as AutoCallSeconds)}
+    <CustomizeLayout
+      ready
+      summary="Ready to call numbers"
+      onPlay={onPlay}
+      settings={
+        <>
+          <OptionPicker
+            label="Calling pace" value={autoCallSeconds} onChange={onAutoCallChange}
+            options={AUTO_CALL_OPTIONS.map((s) => ({ value: s, label: s === 0 ? 'I’ll tap' : `Every ${s} sec` }))}
           />
-          <UtilitySelect
-            label="Color Theme"
-            accent="var(--purple)"
-            value={themeId}
-            options={COLOR_THEME_LIST.map((t) => ({ value: t.id, label: `${t.emoji} ${t.label}` }))}
-            onChange={(value) => onThemeChange(value as ColorThemeId)}
+          <OptionPicker
+            label="Paper cards" value={cardCount} onChange={onCardCountChange}
+            options={CARD_COUNT_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
           />
-        </div>
-      </div>
-
-      <div className="customize-card">
+          <ThemePicker value={themeId} onChange={onThemeChange} />
+        </>
+      }
+    >
+      <div className="customize-card bng-print">
         <div className="customize-card-head">
-          <h3>🎟️ Player Cards</h3>
+          <h3>Paper cards</h3>
           <span className="participant-count-badge">{cards.length} cards</span>
         </div>
         <p className="customize-card-hint">
-          Deal a card to every player: print this page, screenshot it, or let players copy one onto paper. Reshuffle for fresh cards.
+          For players going without a phone. Print these, or send a screenshot to the group.
         </p>
         <div className="customize-card-actions">
-          <select
-            className="bng-count-select"
-            value={String(cardCount)}
-            onChange={(e) => onCardCountChange(Number(e.target.value))}
-            aria-label="Number of cards"
-          >
-            {CARD_COUNT_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n} cards
-              </option>
-            ))}
-          </select>
           <button type="button" className="btn btn-primary" onClick={onRegenerate}>
-            🔀 Shuffle Cards
+            Deal fresh cards
+          </button>
+          <button type="button" className="btn btn-sky" onClick={() => window.print()}>
+            Print cards
           </button>
         </div>
         <div className="bng-card-grid">
@@ -91,7 +75,7 @@ export default function BingoCustomizeTab({
               <div className="bng-card-title">Card {cardIndex + 1}</div>
               <div className="bng-card-table">
                 {BINGO_LETTERS.map((letter, i) => (
-                  <div className="bng-card-letter" key={letter} style={{ background: theme.colors[i % theme.colors.length] }}>
+                  <div className="bng-card-letter" key={letter} style={{ background: theme.colors[i % theme.colors.length], color: wedgeTextColor(theme, theme.colors[i % theme.colors.length]) }}>
                     {letter}
                   </div>
                 ))}
@@ -107,6 +91,6 @@ export default function BingoCustomizeTab({
           ))}
         </div>
       </div>
-    </div>
+    </CustomizeLayout>
   )
 }

@@ -12,7 +12,6 @@ interface SuggestGamePageProps {
 export default function SuggestGamePage({ onBack }: SuggestGamePageProps) {
   return (
     <GameShell
-      emoji="💡"
       title="Your Game Here"
       tagline="Got an idea? We're building the library together"
       tabs={[]}

@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { useHostRoom, usePublishToRoom } from '../../rooms/hostRoom'
+import { answerFor } from '../../rooms/views'
+import UndoToast from '../shared/UndoToast'
+import { useUndo } from '../shared/useUndo'
 import GameShell from '../shared/GameShell'
 import type { HowToPlayContent } from '../shared/HowToPlay'
 import { useSessionState } from '../shared/sessionStore'
@@ -35,13 +39,16 @@ const TABS: GameTabDefinition[] = [
 // Opened from the "i" at the right of the game header.
 const HOW_TO_PLAY: HowToPlayContent = {
   steps: [
-    <>Write your dilemmas in <b>Customize Game</b>, or play the starter deck as is.</>,
-    <>Set the side actions the room will do, like <b>Stand</b> / <b>Sit</b> or <b>Thumbs Up</b> / <b>Thumbs Down</b>.</>,
-    <>Pick a color theme, and add a debate timer if you like.</>,
-    <>Open <b>Play Arena</b> and read both sides out loud.</>,
-    <>Everyone picks a side by doing its action, shown in the top-left corner of each card.</>,
+    <>In <b>Customize Game</b>, write your dilemmas or play the starter deck as is.</>,
+    <>Choose how the room picks a side, like <b>Stand</b> / <b>Sit</b>. Add a <b>Debate timer</b> if you like.</>,
+    <>Tap <b>Go to Play Arena</b> and read both sides out loud.</>,
+    <>Everyone picks a side by doing its action, shown in the corner of each card.</>,
     <>Let each side make its case. Tap <b>Start Timer</b> if you set one.</>,
     <>Tap the side that wins the room, then tap <b>Next Question →</b>.</>,
+  ],
+  room: [
+    <>Players vote by tapping a side on their phones. They can switch until you call it.</>,
+    <>Votes land on each card live, faces and all. Tap the winning side and every phone hears about it.</>,
   ],
   cheer: 'Choose boldly, argue with flair, and may the best side win! 🎤🔥',
 }
@@ -88,7 +95,33 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
   const safeIndex = questions.length > 0 ? Math.min(index, questions.length - 1) : 0
   const currentQuestion = questions.length > 0 ? questions[safeIndex] : null
 
-  const addQuestion =(a: string, b: string) => {
+  const room = useHostRoom()
+  const votesFor = (side: WyrSide) =>
+    room.players.filter((p) => currentQuestion && answerFor<WyrSide>(p, currentQuestion.id) === side).map((p) => p.name)
+
+  usePublishToRoom({
+    game: 'would-you-rather',
+    round: currentQuestion?.id ?? '',
+    a: currentQuestion?.a ?? '',
+    b: currentQuestion?.b ?? '',
+    labelA: sideLabels.a.trim() || 'A',
+    labelB: sideLabels.b.trim() || 'B',
+    pick: currentQuestion ? (picks[currentQuestion.id] ?? null) : null,
+  })
+
+  const undo = useUndo()
+  /** Call before replacing the deck: offers to put everything back as it is now. */
+  const offerDeckBack = (message: string) =>
+    undo.offer({
+      message,
+      undo: () => {
+        setQuestions(questions)
+        setPicks(picks)
+        setIndex(index)
+      },
+    })
+
+  const addQuestion = (a: string, b: string) => {
     setQuestions((current) => (current.length >= MAX_QUESTIONS ? current : [...current, createQuestion(a, b)]))
   }
 
@@ -97,6 +130,7 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
   }
 
   const removeQuestion = (id: string) => {
+    offerDeckBack('Question removed.')
     setQuestions((current) => current.filter((q) => q.id !== id))
     setPicks((current) => {
       if (!(id in current)) return current
@@ -119,12 +153,14 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
   }
 
   const restoreStarterDeck = () => {
+    offerDeckBack('Starter deck is in.')
     setQuestions(buildStarterDeck())
     setPicks({})
     setIndex(0)
   }
 
   const clearDeck = () => {
+    offerDeckBack('Deck cleared.')
     setQuestions([])
     setPicks({})
     setIndex(0)
@@ -141,7 +177,7 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
 
   return (
     <GameShell
-      emoji="🤔"
+      gameId="would-you-rather"
       title="Would You Rather"
       tagline="Pick a side, defend it"
       tabs={TABS}
@@ -165,6 +201,7 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
           onSideLabelsChange={setSideLabels}
           themeId={themeId}
           onThemeChange={setThemeId}
+          onPlay={() => setActiveTab('arena')}
         />
       )}
       {activeTab === 'arena' && (
@@ -176,12 +213,14 @@ export default function WouldYouRatherGame({ onExit }: WouldYouRatherGameProps) 
           themeId={themeId}
           timerSeconds={timerSeconds}
           sideLabels={sideLabels}
+          votes={room.code ? { a: votesFor('a'), b: votesFor('b') } : null}
           onPick={handlePick}
           onPrev={() => setIndex(Math.max(safeIndex - 1, 0))}
           onNext={() => setIndex(Math.min(safeIndex + 1, questions.length - 1))}
           onRestart={restartDeck}
         />
       )}
+      <UndoToast undo={undo} />
     </GameShell>
   )
 }

@@ -1,8 +1,10 @@
+import { PlayerAvatar } from '../../components/Mascot'
 import { useEffect, useRef, useState } from 'react'
 import ConfettiBurst from '../shared/ConfettiBurst'
 import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
 import type { ColorThemeId } from '../shared/types'
 import { soundManager } from '../shared/sound'
+import type { OpenClue } from './JeopardyGame'
 import type { JpdCategory, JpdClue, JpdTeam, JpdTimerSeconds } from './types'
 
 interface ActiveClue {
@@ -17,6 +19,9 @@ interface JpdArenaTabProps {
   themeId: ColorThemeId
   /** Seconds on the answer clock; 0 (unli time) leaves the question untimed. */
   timerSeconds: JpdTimerSeconds
+  /** Who buzzed on the open question, first to last; null while no Brkout Room is open. */
+  buzzes: { name: string; team: JpdTeam | null }[] | null
+  onClueChange: (clue: OpenClue | null) => void
   onAward: (teamId: string, points: number, clueId: string) => void
   onNoAnswer: (clueId: string) => void
   onRestart: () => void
@@ -44,7 +49,7 @@ function ClockIcon() {
  * host reveals the answer and awards the points. When the board is cleared, the leading team gets the big
  * confetti moment.
  */
-export default function JpdArenaTab({ board, usedClueIds, teams, themeId, timerSeconds, onAward, onNoAnswer, onRestart }: JpdArenaTabProps) {
+export default function JpdArenaTab({ board, usedClueIds, teams, themeId, timerSeconds, buzzes, onClueChange, onAward, onNoAnswer, onRestart }: JpdArenaTabProps) {
   const [active, setActive] = useState<ActiveClue | null>(null)
   const [revealed, setRevealed] = useState(false)
   const [remaining, setRemaining] = useState<number>(timerSeconds)
@@ -63,6 +68,18 @@ export default function JpdArenaTab({ board, usedClueIds, teams, themeId, timerS
 
   const timed = timerSeconds > 0
   const timesUp = timed && remaining <= 0
+
+  useEffect(() => {
+    onClueChange(active && { category: active.category.name, clue: active.clue, revealed })
+  }, [active, revealed, onClueChange])
+  // Leaving the arena closes the question on every phone.
+  useEffect(() => () => onClueChange(null), [onClueChange])
+
+  // A knock on the table for the first buzz.
+  const buzzed = Boolean(buzzes?.length)
+  useEffect(() => {
+    if (buzzed) soundManager.playDrawPop()
+  }, [buzzed])
 
   // The answer clock runs from the moment a question opens until the answer is
   // revealed, which freezes it so the host can award points in peace.
@@ -128,6 +145,7 @@ export default function JpdArenaTab({ board, usedClueIds, teams, themeId, timerS
           const leading = t.score === topScore && topScore > 0
           return (
             <div className={`jpd-score-chip ${leading ? 'leading' : ''}`} key={t.id}>
+              <PlayerAvatar name={t.name} mouth={leading ? 'laugh' : 'smile'} />
               <span className="jpd-score-name">
                 {leading && '👑 '}
                 {t.name}
@@ -205,6 +223,18 @@ export default function JpdArenaTab({ board, usedClueIds, teams, themeId, timerS
               <img className="jpd-overlay-image" src={active.clue.image} alt={`Picture for ${active.category.name} ${active.clue.points}`} />
             )}
             {revealed && <p className="jpd-overlay-answer">💡 {active.clue.answer}</p>}
+
+            {buzzes && (
+              <ol className="jpd-buzzes" aria-label="Buzzes, first to last" aria-live="polite">
+                {buzzes.length === 0 && <li className="is-waiting">Buzzers are open</li>}
+                {buzzes.slice(0, 5).map((b) => (
+                  <li key={b.name}>
+                    <PlayerAvatar name={b.name} mouth="wow" />
+                    <span>{b.name}{b.team && <small>{b.team.name}</small>}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
 
             {!revealed ? (
               <div className="jpd-overlay-actions">

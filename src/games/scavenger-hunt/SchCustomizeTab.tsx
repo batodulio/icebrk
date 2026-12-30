@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import UtilitySelect from '../shared/UtilitySelect'
-import { COLOR_THEME_LIST } from '../shared/themes'
+import CustomizeLayout from '../shared/CustomizeLayout'
+import OptionPicker from '../shared/OptionPicker'
+import ThemePicker from '../shared/ThemePicker'
+import { parseNamesFromText } from '../shared/participants'
 import type { ColorThemeId } from '../shared/types'
 import { HUNT_MINUTES_OPTIONS, MAX_ITEMS, type HuntItem, type HuntMinutes } from './types'
 
 interface SchCustomizeTabProps {
   items: HuntItem[]
-  onAdd: (text: string) => void
+  /** Adds one item, or several when a list is pasted. */
+  onAdd: (texts: string[]) => void
   onUpdate: (id: string, text: string) => void
   onRemove: (id: string) => void
   onRestore: () => void
@@ -15,15 +18,7 @@ interface SchCustomizeTabProps {
   onMinutesChange: (value: HuntMinutes) => void
   themeId: ColorThemeId
   onThemeChange: (value: ColorThemeId) => void
-}
-
-// Playful labels per hunt length.
-const MINUTES_LABELS: Record<HuntMinutes, string> = {
-  0: '🎒 No time limit',
-  2: '⚡ 2 minutes',
-  5: '🏃 5 minutes',
-  10: '🚶 10 minutes',
-  15: '🐢 15 minutes',
+  onPlay: () => void
 }
 
 /**
@@ -41,6 +36,7 @@ export default function SchCustomizeTab({
   onMinutesChange,
   themeId,
   onThemeChange,
+  onPlay,
 }: SchCustomizeTabProps) {
   const [draft, setDraft] = useState('')
 
@@ -49,41 +45,34 @@ export default function SchCustomizeTab({
 
   const commitDraft = () => {
     if (!canAdd) return
-    onAdd(draft.trim())
+    onAdd([draft.trim()])
     setDraft('')
   }
 
   return (
-    <div className="customize-tab">
-      <div className="customize-settings">
-        <h3 className="customize-settings-title">⚙️ Game Settings</h3>
-        <div className="setup-tab">
-          <UtilitySelect
-            label="Hunt Timer"
-            accent="var(--sky-blue)"
-            value={String(minutes)}
-            options={HUNT_MINUTES_OPTIONS.map((m) => ({ value: String(m), label: MINUTES_LABELS[m] }))}
-            onChange={(value) => onMinutesChange(Number(value) as HuntMinutes)}
+    <CustomizeLayout
+      ready={items.length > 0}
+      summary={items.length > 0 ? `${items.length} ${items.length === 1 ? 'thing' : 'things'} to find` : 'Add something to find'}
+      onPlay={onPlay}
+      settings={
+        <>
+          <OptionPicker
+            label="Hunt timer" value={minutes} onChange={onMinutesChange}
+            options={HUNT_MINUTES_OPTIONS.map((m) => ({ value: m, label: m === 0 ? 'Untimed' : `${m} min` }))}
           />
-          <UtilitySelect
-            label="Color Theme"
-            accent="var(--purple)"
-            value={themeId}
-            options={COLOR_THEME_LIST.map((t) => ({ value: t.id, label: `${t.emoji} ${t.label}` }))}
-            onChange={(value) => onThemeChange(value as ColorThemeId)}
-          />
-        </div>
-      </div>
-
+          <ThemePicker value={themeId} onChange={onThemeChange} />
+        </>
+      }
+    >
       <div className="customize-card">
         <div className="customize-card-head">
-          <h3>🔍 Hunt List</h3>
+          <h3>Hunt list</h3>
           <span className="participant-count-badge">
             {items.length} / {MAX_ITEMS}
           </span>
         </div>
         <p className="customize-card-hint">
-          What should the room go find? Keep items findable where you're playing. The starter list works indoors anywhere.
+          What should the room go find? The starter list works indoors anywhere. Pasting a list adds every line.
         </p>
         <div className="wyr-add-row">
           <input
@@ -91,21 +80,28 @@ export default function SchCustomizeTab({
             placeholder="Something that sparks joy…"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            aria-label="New hunt item"
             onKeyDown={(e) => e.key === 'Enter' && commitDraft()}
+            onPaste={(e) => {
+              const lines = parseNamesFromText(e.clipboardData.getData('text'))
+              if (lines.length < 2) return
+              e.preventDefault()
+              onAdd(lines)
+            }}
             disabled={isFull}
           />
         </div>
         <div className="customize-card-actions">
           <button type="button" className="btn btn-primary" onClick={commitDraft} disabled={!canAdd}>
-            Add Item
+            Add item
           </button>
           <button type="button" className="wyr-restore-btn" onClick={onRestore}>
-            ↺ Restore Starter List
+            Use the starter list
           </button>
           <button type="button" className="wyr-clear-btn" onClick={onClear} disabled={items.length === 0}>
-            🗑 Clear All
+            Clear list
           </button>
-          {isFull && <span className="customize-notice">Maximum of {MAX_ITEMS} items reached.</span>}
+          {isFull && <span className="customize-notice">The list holds {MAX_ITEMS}. Remove one to add another.</span>}
         </div>
       </div>
 
@@ -126,6 +122,6 @@ export default function SchCustomizeTab({
         ))}
         {items.length === 0 && <p className="participant-empty">The hunt list is empty. Add items above or restore the starter list.</p>}
       </div>
-    </div>
+    </CustomizeLayout>
   )
 }
