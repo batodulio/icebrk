@@ -1,3 +1,5 @@
+import { useHostRoom, usePublishToRoom } from '../../rooms/hostRoom'
+import { answerFor, readStory, sameName, withRoomPlayers } from '../../rooms/views'
 import { useState } from 'react'
 import GameShell from '../shared/GameShell'
 import type { HowToPlayContent } from '../shared/HowToPlay'
@@ -24,13 +26,17 @@ const TABS: GameTabDefinition[] = [
 // Opened from the "i" at the right of the game header.
 const HOW_TO_PLAY: HowToPlayContent = {
   steps: [
-    <>Add everyone's names in <b>Customize Game</b>, one per line. Each person gets one turn in the spotlight.</>,
-    <>Pick a color theme, and add a guessing timer if you like.</>,
-    <>Open <b>Play Arena</b>. The spotlight shows whose turn it is.</>,
-    <>The storyteller shares two truths and one lie about themselves, in any order.</>,
+    <>In <b>Customize Game</b>, add everyone’s names, one per line. Each person gets one turn in the spotlight.</>,
+    <>Add a <b>Guessing timer</b> if you like, then tap <b>Go to Play Arena</b>.</>,
+    <>The spotlight shows whose turn it is. They share two truths and one lie about themselves, in any order.</>,
     <>The room talks it over and votes on the lie. Tap <b>Start Timer</b> if you set one.</>,
     <>Tap <b>They Fooled Us!</b> or <b>We Caught the Lie!</b>, then <b>Next Player →</b>.</>,
     <>Once everyone has had a turn, the <b>Bluff Masters</b> list crowns the sneakiest storytellers! 😱</>,
+  ],
+  room: [
+    <>Everyone who joins gets a turn, and can write their three statements while they wait. The lie stays secret.</>,
+    <>On their turn, the statements go up on the big screen and the room votes by phone.</>,
+    <>Tap <b>Reveal the Lie</b> to show the votes. IceBrk calls it: fool at least half the voters and you’re a Bluff Master.</>,
   ],
   cheer: "Put on your best poker face and keep 'em guessing! 🃏😏",
 }
@@ -50,6 +56,8 @@ export default function TwoTruthsGame({ onExit }: TwoTruthsGameProps) {
   const roster = useParticipants('ttl:roster')
   const [turnIndex, setTurnIndex] = useSessionState('ttl:turnIndex', () => 0)
   const [results, setResults] = useSessionState<Record<string, TtlVerdict>>('ttl:results', () => ({}))
+  // Tells replays apart, so votes from the last game stay there.
+  const [run, setRun] = useSessionState('ttl:run', () => 1)
   const [timerSeconds, setTimerSeconds] = useSessionState<TtlTimerSeconds>('ttl:timer', () => DEFAULT_TTL_TIMER)
   const [themeId, setThemeId] = useSessionState<ColorThemeId>('ttl:theme', () => 'colorful')
 
@@ -66,9 +74,29 @@ export default function TwoTruthsGame({ onExit }: TwoTruthsGameProps) {
     },
   )
 
-  const players = roster.participants
+  const room = useHostRoom()
+  const players = withRoomPlayers(roster.participants, room.players)
   // Roster edits can shrink the list mid-game — clamp instead of storing a stale index.
   const safeIndex = players.length > 0 ? Math.min(turnIndex, players.length - 1) : 0
+
+  const teller = players[safeIndex] ?? null
+  const verdict = teller ? (results[teller.id] ?? null) : null
+  const round = `${run}:${teller?.id ?? ''}`
+  const tellerPhone = room.players.find((p) => teller && sameName(p.name, teller.name))
+  const story = readStory(tellerPhone?.profile ?? null)
+  // votes[i] holds the names who think statement i is the lie.
+  const votes = [0, 1, 2].map((i) =>
+    room.players.filter((p) => p !== tellerPhone && teller && answerFor<number>(p, round) === i).map((p) => p.name),
+  )
+
+  usePublishToRoom({
+    game: 'two-truths-and-a-lie',
+    round,
+    teller: teller?.name ?? null,
+    statements: story?.statements ?? null,
+    lie: verdict && story ? story.lie : null,
+    verdict,
+  })
 
   const recordVerdict = (playerId: string, verdict: TtlVerdict) => {
     setResults((current) => ({ ...current, [playerId]: verdict }))
@@ -87,13 +115,14 @@ export default function TwoTruthsGame({ onExit }: TwoTruthsGameProps) {
   }
 
   const playAgain = () => {
+    setRun((n) => n + 1)
     setResults({})
     setTurnIndex(0)
   }
 
   return (
     <GameShell
-      emoji="🤥"
+      gameId="two-truths-and-a-lie"
       title="Two Truths & a Lie"
       tagline="Guess what's real"
       tabs={TABS}
@@ -105,10 +134,12 @@ export default function TwoTruthsGame({ onExit }: TwoTruthsGameProps) {
       {activeTab === 'customize' && (
         <TtlCustomizeTab
           roster={roster}
+          playerCount={players.length}
           timerSeconds={timerSeconds}
           onTimerSecondsChange={setTimerSeconds}
           themeId={themeId}
           onThemeChange={setThemeId}
+          onPlay={() => setActiveTab('arena')}
         />
       )}
       {activeTab === 'arena' && (
@@ -118,6 +149,8 @@ export default function TwoTruthsGame({ onExit }: TwoTruthsGameProps) {
           currentIndex={safeIndex}
           themeId={themeId}
           timerSeconds={timerSeconds}
+          story={story}
+          votes={room.code ? votes : null}
           onVerdict={recordVerdict}
           onNext={nextTurn}
           onPlayAgain={playAgain}

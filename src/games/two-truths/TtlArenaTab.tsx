@@ -1,4 +1,7 @@
+import { PlayerAvatar } from '../../components/Mascot'
 import { useEffect, useState } from 'react'
+import Votes from '../../rooms/Votes'
+import type { TtlStory } from '../../rooms/views'
 import ConfettiBurst from '../shared/ConfettiBurst'
 import type { ColorThemeId, Participant } from '../shared/types'
 import { soundManager } from '../shared/sound'
@@ -10,6 +13,10 @@ interface TtlArenaTabProps {
   currentIndex: number
   themeId: ColorThemeId
   timerSeconds: TtlTimerSeconds
+  /** The current storyteller's statements, when they wrote them on their phone. */
+  story: TtlStory | null
+  /** Names voting for each statement from their phones; null while no Brkout Room is open. */
+  votes: string[][] | null
   onVerdict: (playerId: string, verdict: TtlVerdict) => void
   onNext: () => void
   onPlayAgain: () => void
@@ -26,7 +33,7 @@ function formatClock(totalSeconds: number): string {
  * (current storyteller + verdict buttons), and the lie-detector log on the right.
  * Same 20/50/30 arena layout as Roulette.
  */
-export default function TtlArenaTab({ players, results, currentIndex, themeId, timerSeconds, onVerdict, onNext, onPlayAgain }: TtlArenaTabProps) {
+export default function TtlArenaTab({ players, results, currentIndex, themeId, timerSeconds, story, votes, onVerdict, onNext, onPlayAgain }: TtlArenaTabProps) {
   const [burstKey, setBurstKey] = useState(0)
   const [celebrating, setCelebrating] = useState(false)
   const [remaining, setRemaining] = useState<number>(timerSeconds)
@@ -68,6 +75,26 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
     }
   }
 
+  const voteCount = votes ? votes.flat().length : 0
+
+  // The storyteller wins by fooling at least half of the voters.
+  const reveal = () => {
+    if (story && votes) handleVerdict(votes[story.lie].length * 2 > voteCount ? 'caught' : 'fooled')
+  }
+
+  // Before the reveal only the number of votes shows, so nobody follows the crowd.
+  const ballot = votes && (story || voteCount > 0) && (
+    <ol className="ttl-ballot">
+      {votes.map((names, i) => (
+        <li key={i} className={currentVerdict && story?.lie === i ? 'is-lie' : ''}>
+          <span>{story?.statements[i] ?? ['First', 'Second', 'Third'][i] + ' statement'}</span>
+          {currentVerdict && story?.lie === i && <strong>The lie</strong>}
+          {currentVerdict && <Votes names={names} />}
+        </li>
+      ))}
+    </ol>
+  )
+
   const timesUp = timerSeconds > 0 && remaining <= 0
 
   return (
@@ -79,6 +106,7 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
             const done = Boolean(results[p.id])
             return (
               <div key={p.id} className={`queue-item ${i === currentIndex && !allDone ? 'active' : ''} ${done && i !== currentIndex ? 'won' : ''}`}>
+                <PlayerAvatar name={p.name} />
                 {p.name}
                 {done && <span className="queue-won-mark"> {results[p.id] === 'fooled' ? '😱' : '🕵️'}</span>}
               </div>
@@ -102,6 +130,7 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
             <p className="ttl-spotlight-instructions">
               {bluffers.length > 0 ? 'The room never saw it coming. Take a bow!' : 'Not one lie survived. Detectives, take a bow!'}
             </p>
+            {ballot}
             {celebrating && <ConfettiBurst key={burstKey} theme={themeId} pieceCount={64} onDone={() => setCelebrating(false)} />}
             <button type="button" className="btn btn-primary" onClick={onPlayAgain}>
               🔁 Play Again
@@ -112,13 +141,15 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
         {current && !allDone && (
           <div className="ttl-spotlight">
             <p className="ttl-spotlight-eyebrow">In the spotlight</p>
-            <h2 className="ttl-spotlight-name">🎤 {current.name}</h2>
+            <PlayerAvatar name={current.name} mouth={currentVerdict === 'fooled' ? 'laugh' : currentVerdict === 'caught' ? 'wow' : 'smile'} />
+            <h2 className="ttl-spotlight-name">{current.name}</h2>
 
             {!currentVerdict ? (
               <>
                 <p className="ttl-spotlight-instructions">
-                  Tell the room <strong>two truths and one lie</strong>, then let them vote on which one is the lie!
+                  {story ? 'Read your three out loud, then let the room vote!' : <>Tell the room <strong>two truths and one lie</strong>, then let them vote on which one is the lie!</>}
                 </p>
+                {ballot}
                 {timerSeconds > 0 && (
                   <div className={`wyr-timer ${timesUp ? 'done' : ''}`}>
                     <span className="wyr-timer-clock">{timesUp ? "⏰ Time's up!" : `⏱️ ${formatClock(remaining)}`}</span>
@@ -139,7 +170,12 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
                     )}
                   </div>
                 )}
-                <p className="ttl-verdict-prompt">The votes are in. What happened?</p>
+                <p className="ttl-verdict-prompt">
+                  {votes ? `${voteCount} ${voteCount === 1 ? 'vote' : 'votes'} in.` : 'The votes are in.'} {story && voteCount > 0 ? 'Ready for the truth?' : 'What happened?'}
+                </p>
+                {story && voteCount > 0 ? (
+                  <button type="button" className="btn btn-primary" onClick={reveal}>Reveal the Lie</button>
+                ) : (
                 <div className="ttl-verdict-row">
                   <button type="button" className="btn btn-primary" onClick={() => handleVerdict('fooled')}>
                     😱 They Fooled Us!
@@ -148,12 +184,14 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
                     🕵️ We Caught the Lie!
                   </button>
                 </div>
+                )}
               </>
             ) : (
               <>
                 <p className={`ttl-result-chip ${currentVerdict}`}>
                   {currentVerdict === 'fooled' ? '😱 Fooled the whole room!' : '🕵️ The room saw right through it!'}
                 </p>
+                {ballot}
                 {celebrating && <ConfettiBurst key={burstKey} theme={themeId} pieceCount={48} onDone={() => setCelebrating(false)} />}
                 <button type="button" className="btn btn-primary" onClick={onNext}>
                   Next Player →
@@ -169,7 +207,7 @@ export default function TtlArenaTab({ players, results, currentIndex, themeId, t
         <div className="winners-list">
           {bluffers.map((p) => (
             <div className="winner-item" key={p.id}>
-              <span className="winner-medal">😱</span>
+              <PlayerAvatar name={p.name} mouth="laugh" />
               <span className="winner-name">{p.name}</span>
             </div>
           ))}

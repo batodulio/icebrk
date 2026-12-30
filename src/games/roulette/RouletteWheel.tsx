@@ -1,3 +1,4 @@
+import Mascot, { PlayerAvatar } from '../../components/Mascot'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import type { Participant } from '../shared/types'
 import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
@@ -198,12 +199,13 @@ export default function RouletteWheel({ participants, spinSeconds, themeId, spin
             </text>
           )}
         </svg>
-        {n > 0 && <div className="wheel-hub" aria-hidden="true">⭐</div>}
+        {n > 0 && <div className="wheel-hub" aria-hidden="true"><Mascot /></div>}
         {celebrating && <ConfettiBurst key={burstKey} theme={themeId} onDone={() => setCelebrating(false)} />}
 
         {announced && (
           <div className="wheel-winner-overlay" role="dialog" aria-label={`${announced.name} wins`}>
             <div className="wheel-winner-card">
+              <PlayerAvatar name={announced.name} mouth="laugh" />
               <p className="wheel-winner-name">🎉 {announced.name} wins! 🎉</p>
               <div className="wheel-winner-actions">
                 <button type="button" className="btn btn-primary" onClick={handleSpinAgain}>

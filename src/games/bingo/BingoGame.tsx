@@ -1,3 +1,5 @@
+import { useHostRoom, usePublishToRoom } from '../../rooms/hostRoom'
+import { answerFor, hasLine } from '../../rooms/views'
 import { useCallback, useState } from 'react'
 import GameShell from '../shared/GameShell'
 import type { HowToPlayContent } from '../shared/HowToPlay'
@@ -11,6 +13,7 @@ import {
   DEFAULT_AUTO_CALL,
   DEFAULT_CARD_COUNT,
   TOTAL_NUMBERS,
+  cardForPlayer,
   generateCards,
   type AutoCallSeconds,
   type BingoCard,
@@ -32,13 +35,17 @@ const TABS: GameTabDefinition[] = [
 // Opened from the "i" at the right of the game header.
 const HOW_TO_PLAY: HowToPlayContent = {
   steps: [
-    <>In <b>Customize Game</b>, choose how many cards you need. Tap <b>Shuffle Cards</b> for a fresh set.</>,
-    <>Deal a card to every player: print the page, screenshot it, or copy one onto paper.</>,
-    <>Open <b>Play Arena</b> and put the caller on the big screen.</>,
-    <>Tap <b>Call First Number</b>, then <b>Call Next Number</b>. Set an auto-call pace for hands-free calling.</>,
-    <>Players mark each called number on their card. The ★ in the middle is free!</>,
-    <>Five in a row across, down, or diagonally? Shout "BINGO!"</>,
-    <>Tap <b>📣 BINGO!</b> to celebrate, then check the card against the board.</>,
+    <>Playing on paper? In <b>Customize Game</b>, choose how many <b>Paper cards</b> you need, then tap <b>Print cards</b>.</>,
+    <>Set a <b>Calling pace</b> for hands-free calling, or keep it on <b>I’ll tap</b>.</>,
+    <>Tap <b>Go to Play Arena</b> and put the caller on the big screen.</>,
+    <>Tap <b>Call First Number</b>, then <b>Call Next Number</b>. Players mark each one on their card. The ★ in the middle is free!</>,
+    <>Five in a row across, down, or diagonally? Shout “BINGO!”</>,
+    <>For paper cards, tap <b>📣 BINGO!</b> to celebrate, then check the card against the board.</>,
+  ],
+  room: [
+    <>Every player gets their own card on their phone and taps numbers as you call them.</>,
+    <>With five in a row their <b>BINGO!</b> button wakes up. IceBrk checks the card and puts the winner on the big screen.</>,
+    <>Tap <b>Reset Game</b> to deal everyone a fresh card.</>,
   ],
   cheer: 'Cards ready, ears open… first to shout BINGO takes the glory! 📣🎉',
 }
@@ -55,6 +62,8 @@ export default function BingoGame({ onExit }: BingoGameProps) {
   const [activeTab, setActiveTab] = useState<string>('arena')
   // Session-persisted: survives navigating away and back, resets on page refresh.
   const [calledNumbers, setCalledNumbers] = useSessionState<number[]>('bng:called', () => [])
+  // Names one game: a new one deals every Brkout Room player a new card.
+  const [round, setRound] = useSessionState<string>('bng:round', () => crypto.randomUUID())
   const [cardCount, setCardCount] = useSessionState('bng:cardCount', () => DEFAULT_CARD_COUNT)
   const [cards, setCards] = useSessionState<BingoCard[]>('bng:cards', () => generateCards(DEFAULT_CARD_COUNT))
   const [autoCallSeconds, setAutoCallSeconds] = useSessionState<AutoCallSeconds>('bng:autoCall', () => DEFAULT_AUTO_CALL)
@@ -70,8 +79,19 @@ export default function BingoGame({ onExit }: BingoGameProps) {
       setAutoCallSeconds(row.auto_call_seconds)
       setThemeId(row.theme_id)
       setCalledNumbers([])
+      setRound(crypto.randomUUID())
     },
   )
+
+  // A claim counts once the player's card really has a line of called numbers.
+  const room = useHostRoom()
+  const called = new Set(calledNumbers)
+  const winners = room.players
+    .filter((p) => answerFor<boolean>(p, round) === true && hasLine(cardForPlayer(p.id, round), called))
+    .sort((a, b) => (a.answeredAt ?? 0) - (b.answeredAt ?? 0))
+    .map((p) => p.name)
+
+  usePublishToRoom({ game: 'bingo', round, called: calledNumbers, winners })
 
   const draw = useCallback(() => {
     setCalledNumbers((current) => {
@@ -85,11 +105,12 @@ export default function BingoGame({ onExit }: BingoGameProps) {
       return [...current, next]
     })
     soundManager.playDrawPop()
-  }, [])
+  }, [setCalledNumbers])
 
   const resetGame = useCallback(() => {
     setCalledNumbers([])
-  }, [])
+    setRound(crypto.randomUUID())
+  }, [setCalledNumbers, setRound])
 
   const handleCardCountChange = (count: number) => {
     setCardCount(count)
@@ -98,7 +119,7 @@ export default function BingoGame({ onExit }: BingoGameProps) {
 
   return (
     <GameShell
-      emoji="🎱"
+      gameId="bingo"
       title="Bingo"
       tagline="Mark the board, shout it out"
       tabs={TABS}
@@ -117,6 +138,7 @@ export default function BingoGame({ onExit }: BingoGameProps) {
           onAutoCallChange={setAutoCallSeconds}
           themeId={themeId}
           onThemeChange={setThemeId}
+          onPlay={() => setActiveTab('arena')}
         />
       )}
       {activeTab === 'arena' && (
@@ -124,6 +146,7 @@ export default function BingoGame({ onExit }: BingoGameProps) {
           calledNumbers={calledNumbers}
           themeId={themeId}
           autoCallSeconds={autoCallSeconds}
+          winners={winners}
           onDraw={draw}
           onReset={resetGame}
         />

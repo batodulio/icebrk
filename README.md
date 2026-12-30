@@ -29,6 +29,8 @@ Every game in IceBrk is a self-contained module wrapped in the shared `GameShell
 1. **Customize Game** — questions, prompts, rosters, and theme, set up beforehand. The host utilities (timer, roster/team setup, color theme) live here, built once in `src/games/shared` and reused by every game rather than rebuilt per game.
 2. **Play Arena** — the live surface projected or shared during the event.
 
+**Brkout Room** — every game can open one from the bar above its tabs. Players join at `/join` with a 4-character code, no account needed, and the same room follows the host from game to game. A game publishes what phones may see with `usePublishToRoom(view)`, reads players and their answers with `useHostRoom()`, and gets a player screen in `src/rooms/PlayerScreen.tsx`. Keep secrets (a Jeopardy answer, the lie) out of the view until the host reveals them.
+
 *(The original plan called for a third Utilities tab; in practice the utilities read better inside Customize, so shipped modules have two.)*
 
 ### Game library (planned, in build order)
@@ -43,39 +45,53 @@ Every game in IceBrk is a self-contained module wrapped in the shared `GameShell
 
 ## How this gets built
 
-The library and the architecture grew together, one validated step at a time. All five original games shipped, accounts arrived, and in August 2026 hosting moved from Vercel + Supabase to **Azure, running entirely on always-free tiers.**
+The library and the architecture grew together, one validated step at a time. All five original games shipped, accounts arrived, hosting spent August–December 2026 on Azure, and in December 2026 it moved to **Vercel for hosting and Supabase for the database, both on free tiers.**
 
-### Current architecture (live)
+### Current architecture
 
 ```
-push to main
-  → GitHub Actions        lint · typecheck · vite build · npm prune --omit=dev
-  → OIDC federated login  no stored password; app registration gh-icebrk-deploy
-  → Azure App Service     F1 Free · Linux · Node 22 · Southeast Asia
-      ├── Express         server.js: serves dist/, /api/auth/*, /api/settings/:gameId, SPA fallback
-      ├── sign-in         username + password, scrypt hashes in dbo.users, signed HttpOnly cookie
-      └── managed identity → Azure SQL (free offer) with Row Level Security
+push to GitHub
+  → Vercel build          lint · typecheck · vite build   (a failing check blocks the deploy)
+  → Vercel CDN            serves dist/; any other path → index.html for react-router
+  → Vercel Function       api/index.js runs the Express app in server/app.js for every /api/* request
+      ├── sign-in         username + password (scrypt), then IceBrk's own signed HttpOnly cookie
+      └── supabase-js     HTTPS to Supabase Postgres with a server-only secret key
 ```
 
 | Layer | What runs there |
 |---|---|
-| **Repo / CI-CD** | GitHub `batodulio/icebrk`, deploys from `main` via `.github/workflows/azure-app-service.yml` |
-| **Host** | Azure App Service `icebrk-app`, plan `AZ-ASP-ICEBRK-TEST-01` (F1 Free) |
-| **Auth** | Username + password, handled by `server.js`: scrypt hashes in `dbo.users`, a 30-day HMAC-signed HttpOnly session cookie, 20 sign-in attempts per 15 min per IP |
-| **API** | Express in `server.js` — `/api/auth/{signup,login,logout,me}`, `/api/settings/:gameId`, and `/api/images` (Jeopardy clue pictures), parameterised queries, 64 KB settings cap, 300 KB per picture, 120 req/min per caller |
-| **Database** | Azure SQL `icebrk-test` on `sql-icebrk-test`, free offer, serverless with auto-pause |
-| **Schema** | `dbo.users` for accounts, one `dbo.game_settings` table for all six games, `dbo.clue_images` for clue pictures; see `db/azure-sql-schema.sql` |
-| **Isolation** | Row Level Security via `sp_set_session_context`, set in the same batch as each query |
-| **Secrets** | None in code. The database is reached by the app's managed identity; app settings hold `SQL_SERVER`, `SQL_DATABASE`, and `SESSION_SECRET` (the cookie signing key) |
+| **Repo** | GitHub `batodulio/icebrk`. Vercel deploys `main` to production and gives every other branch a preview URL |
+| **Host config** | `vercel.json`: Vite preset, the build gate, `/api/*` rewrite, SPA fallback, security headers, function region `sin1` (Singapore) |
+| **Auth** | Username + password: `/api/auth/signup` stores a salted scrypt hash in `public.hosts`, `/api/auth/login` checks it. Both set a 30-day HMAC-signed HttpOnly session cookie. Accounts hold no email, so there is no self-serve password reset yet |
+| **API** | Express in `server/app.js`, wrapped as one Vercel Function by `api/index.js` — `/api/auth/{signup,login,logout,me}`, `/api/settings/:gameId`, `/api/images` (Jeopardy clue pictures), `/api/rooms` (Brkout Rooms, in `server/rooms.js`), `/api/healthz`; 64 KB settings cap, 300 KB per picture, 120 req/min per caller, 20 log-in or sign-up tries per 15 min |
+| **Database** | Supabase Postgres, reached over Supabase's Data API with `@supabase/supabase-js` |
+| **Schema** | Accounts in `public.hosts`; one `public.game_settings` table for all six games and `public.clue_images` for clue pictures, both keyed on the host id; see `db/supabase-schema.sql` |
+| **Brkout Rooms** | `public.rooms` and `public.room_players`. Phones poll every 2 s and the host's screen every 1.5 s; Realtime would put Supabase in the browser, which the CSP and the server-only key rule out. Each host and player holds a random key, stored as a SHA-256 hash. Rooms expire 12 hours after opening and hold 50 players |
+| **Isolation** | Every query filters on the user id from the signed cookie. RLS is on with no policies and the public roles have no grants, so Supabase's publishable key reaches nothing |
+| **Secrets** | None in code. Vercel environment variables hold `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `SESSION_SECRET`; see `.env.example` |
+| **Local** | `npm run dev` for front-end work (it passes `/api` to `npm start` on port 8080 when that is running); `npm run build && npm start` runs `server/local.js`, which serves dist/ and the API together using `.env.local` |
 
-**Cost: $0/month.** Every service sits inside an always-free tier.
+**Cost: $0/month** on Vercel Hobby and Supabase Free.
 
 ### Known constraints of the free tiers
 
-- **F1 gives 60 CPU-minutes/day** and unloads the app after 20 minutes idle, so the first visitor after a quiet spell waits through a cold start.
-- **No custom domain on F1** — the app lives at `icebrk-app-*.azurewebsites.net`. A custom domain starts at the Shared (D1) tier, and TLS for it at Basic (B1).
-- **Azure SQL free offer** allows ~55 hours of active compute a month at the 0.5 vCore floor, so auto-pause stays on and the first query after idle is slow.
-- **Sign-in is deliberately simple for now:** a username and password, with no email, so there is no password reset yet. A host who forgets their password starts a fresh account.
+- **Supabase Free pauses a project after a week with no activity.** Restore it from the Supabase dashboard; the data stays.
+- **Rate limits are per function instance.** Vercel can run several copies of the API at once, each counting on its own, so the limits slow a runaway client rather than enforce an exact quota.
+- **Vercel Hobby is for non-commercial use.** Charging for IceBrk would mean moving to Pro.
+- **Vercel Hobby includes 1M function calls a month.** Every poll from a Brkout Room is one call: a 30-player, 30-minute game uses about 28,000, so the free tier covers roughly 35 games like that each month.
+
+### Setting up an environment
+
+Do these once per Supabase project. 
+
+**1. Supabase database**
+- Create a project in the **Southeast Asia (Singapore)** region, next to the Vercel function in `sin1`.
+- SQL Editor → paste `db/supabase-schema.sql` → **Run**. It is safe to run again after every update to that file, and keeps all saved data. Nothing else needs setting up in Supabase.
+
+**2. Vercel**
+- Import the GitHub repo. `vercel.json` sets the build, so the defaults are right.
+- **Settings → Environment Variables** (Production and Preview): `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SESSION_SECRET`. See `.env.example` for where each comes from.
+- Redeploy, then open `/api/healthz` and create an account to confirm.
 
 ### What is deliberately absent
 
@@ -94,23 +110,25 @@ Primary quartet — bold, saturated, full opacity. Use at least 2-3 of these fou
 | Color | Hex | Role |
 |---|---|---|
 | IceBrk Blue | `#1A56C4` | Primary / brand anchor |
-| Energy Orange | `#F47920` | Primary / CTAs |
-| Sky Blue | `#38B6FF` | Primary / links |
-| Vitality Green | `#00A651` | Success / correct answer |
+| Energy Orange | `#FF7A1F` | Primary / CTAs |
+| Sky Blue | `#1E9BE6` | The logo's blue / hero |
+| Vitality Green | `#12B35B` | Success / correct answer |
 
 Secondary / celebration accents (badges, timers, team colors):
 
 | Color | Hex | Role |
 |---|---|---|
-| Sunshine Yellow | `#FFD23F` | Energy accent / timers — pairs with Charcoal Ink text, never white |
+| Sunshine Yellow | `#FFD23F` | Energy accent / timers — pairs with Ink text, never white |
 | Playful Purple | `#8338EC` | Variety accent / team colors |
 
 Neutrals:
 
 | Color | Hex | Role |
 |---|---|---|
-| Charcoal Ink | `#22223B` | Body text / headings (never pure black) |
-| Cloud White | `#FFFDF7` | Warm background (never stark white) |
+| Ink | `#0B1F42` | Body text / headings (never pure black) |
+| White | `#FFFFFF` | Page background, so the bright colors do the talking |
+
+Ink text goes on orange, sky, green, and yellow; white text on blue, purple, and ink. **Each game owns one color**, set in `src/games/shared/gameCatalog.ts` and used for its library tile and its page: Roulette sky, Would You Rather orange, Jeopardy purple, Bingo yellow, Two Truths blue, Scavenger Hunt green. Players appear as IceBrk characters (`PlayerAvatar` in `src/components/Mascot.tsx`); a name always gets the same one.
 
 ### Typography
 
@@ -131,7 +149,7 @@ Bold confetti energy, not subtle corporate texture:
 
 ### Components
 
-- **Buttons:** pill-shaped (`border-radius: 999px`), bold fill, bold text (weight 700). Primary = IceBrk Blue; Success = Vitality Green; Accent = Energy Orange; Energy = Sunshine Yellow fill with Charcoal Ink text; Outline = transparent with a 3px bold border (never a thin hairline)
+- **Buttons:** speech-bubble shaped like the logo (three round corners, one tight), bold fill, bold text (weight 700). Primary = Energy Orange with Ink text; Success = Vitality Green; Accent = Energy Orange; Energy = Sunshine Yellow fill with Ink text; Outline = transparent with a 3px bold border (never a thin hairline)
 - **Tags/badges:** pill-shaped, bright solid fills (never pale tints)
 - **Game cards:** bold color fill + 1–2 confetti blobs bleeding off corners + pill-shaped status badge
 - **Celebration moments** (correct answer, game complete): bold fill background + 3–4 scattered confetti blobs/dots + large Baloo 2 headline
@@ -165,8 +183,8 @@ If you (the AI assistant) catch a draft using a negation word in user-facing cop
 
 ## Working conventions
 
-- **Match the live architecture** described above: React SPA served by Express on Azure App Service, username + password sign-in through `/api/auth`, Azure SQL behind `/api`. Guest play stays session-local in `sessionStore`; signed-in hosts sync through `useCloudSync`.
-- **Keep credentials out of the codebase.** The database is reached by managed identity, and CI signs in with an OIDC federated credential. The one secret, `SESSION_SECRET`, lives in App Service settings. If a change seems to need another stored secret, that is a signal the approach is wrong.
+- **Match the live architecture** described above: React SPA on Vercel, the Express API in `server/app.js` running as a Vercel Function, username + password sign-in via `/api/auth`, Supabase Postgres behind `/api`. Guest play stays session-local in `sessionStore`; signed-in hosts sync through `useCloudSync`.
+- **Keep credentials out of the codebase and the browser.** `SUPABASE_SECRET_KEY` and `SESSION_SECRET` live only in Vercel's environment variables. The browser talks to `/api` and never to Supabase, so no Supabase key belongs in a `VITE_` variable. If a change seems to need a key in client code, that is a signal the approach is wrong.
 - **Every game follows the 2-tab pattern** (Customize Game / Play Arena) inside `GameShell` — don't introduce a different structure for a new game without a strong reason.
 - **Utilities (Timer, Team Setup, Scorecard) are shared, not duplicated** — when adding a new game, reuse the existing utility components/logic rather than rebuilding them.
 - **Apply the brand system automatically** to anything user-facing (UI, copy, marketing assets) without needing to be re-asked each time — colors, fonts, shape language, and positive-scripting voice should be the default, not an afterthought.
@@ -174,4 +192,4 @@ If you (the AI assistant) catch a draft using a negation word in user-facing cop
 
 ---
 
-*Last updated: August 16, 2026, when hosting moved to Azure. Source of truth lives in the IceBrk Notion workspace (🧊 icebrk teamspace) — this README is a synced summary for AI assistants and contributors working in this repo.*
+*Last updated: December 30, 2026, when username + password accounts and the per-game colors arrived. Source of truth lives in the IceBrk Notion workspace (🧊 icebrk teamspace) — this README is a synced summary for AI assistants and contributors working in this repo.*

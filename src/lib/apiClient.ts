@@ -1,4 +1,4 @@
-// The two calls a game module needs, against the Express API in server.js.
+// The two calls a game module needs, against the Express API in server/app.js.
 //
 // Both are same-origin, so the IceBrk session cookie rides along and the
 // server resolves identity from it — the client never sends a user id, and
@@ -21,8 +21,8 @@ export async function loadGameSettings<Row>(gameId: string): Promise<Row | null>
   return (await response.json()) as Row
 }
 
-/** Saves a host's setup for one game. Signed-out callers are a silent no-op. */
-export async function saveGameSettings<Row>(gameId: string, data: Row): Promise<void> {
+/** Saves a host's setup for one game. Resolves to false when the session has ended (nothing was saved). */
+export async function saveGameSettings<Row>(gameId: string, data: Row): Promise<boolean> {
   const response = await fetch(`/api/settings/${gameId}`, {
     method: 'PUT',
     credentials: 'same-origin',
@@ -30,8 +30,9 @@ export async function saveGameSettings<Row>(gameId: string, data: Row): Promise<
     body: JSON.stringify(data),
   })
 
-  if (response.status === 401) return
+  if (response.status === 401) return false
   if (!response.ok) throw new Error(`Save failed with ${response.status}`)
+  return true
 }
 
 /** A failed picture upload; `status` says why (401 signed out, 409 at the cap, 413 too big). */

@@ -1,14 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import Nav from './components/Nav.jsx'
-import Hero from './components/Hero.jsx'
-import ValueProps from './components/ValueProps.jsx'
-import HowItWorks from './components/HowItWorks.jsx'
-import GameLibrary from './components/GameLibrary.jsx'
-import Celebrate from './components/Celebrate.jsx'
-import Quote from './components/Quote.jsx'
-import FinalCta from './components/FinalCta.jsx'
-import Footer from './components/Footer.jsx'
+import LandingPage from './components/LandingPage.jsx'
 import RouletteGame from './games/roulette/RouletteGame.tsx'
 import WouldYouRatherGame from './games/would-you-rather/WouldYouRatherGame.tsx'
 import JeopardyGame from './games/jeopardy/JeopardyGame.tsx'
@@ -17,25 +9,9 @@ import TwoTruthsGame from './games/two-truths/TwoTruthsGame.tsx'
 import ScavengerHuntGame from './games/scavenger-hunt/ScavengerHuntGame.tsx'
 import ComingSoonGame from './games/shared/ComingSoonGame.tsx'
 import SuggestGamePage from './games/shared/SuggestGamePage.tsx'
-import SupportPage from './components/SupportPage.jsx'
 import AuthPage from './auth/AuthPage.tsx'
+import JoinPage from './rooms/JoinPage.tsx'
 import { GAME_CATALOG } from './games/shared/gameCatalog.ts'
-
-function LandingPage() {
-  return (
-    <>
-      <Nav />
-      <Hero />
-      <ValueProps />
-      <GameLibrary />
-      <HowItWorks />
-      <Celebrate />
-      <Quote />
-      <FinalCta />
-      <Footer />
-    </>
-  )
-}
 
 /**
  * /:gameId — built games render their module, catalog games without a module yet
@@ -67,7 +43,7 @@ function GamePage() {
 
   const entry = GAME_CATALOG.find((g) => g.id === gameId)
   if (entry) {
-    return <ComingSoonGame emoji={entry.emoji} title={entry.title} tagline={entry.tagline} onBack={exitToLibrary} />
+    return <ComingSoonGame title={entry.title} tagline={entry.tagline} onBack={exitToLibrary} />
   }
 
   return <Navigate to="/" replace />
@@ -90,8 +66,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/suggest-a-game" element={<SuggestGamePage onBack={() => navigate('/')} />} />
-        <Route path="/support" element={<SupportPage />} />
         <Route path="/login" element={<AuthPage />} />
+        <Route path="/join/:code?" element={<JoinPage />} />
         <Route path="/:gameId" element={<GamePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

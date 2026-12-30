@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PlayerAvatar } from '../../components/Mascot'
 import ConfettiBurst from '../shared/ConfettiBurst'
 import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
 import type { ColorThemeId } from '../shared/types'
@@ -10,6 +11,8 @@ interface SchArenaTabProps {
   foundIds: Set<string>
   themeId: ColorThemeId
   minutes: HuntMinutes
+  /** Brkout Room players with at least one find, and the item ids they checked off. */
+  hunters: { name: string; found: string[] }[]
   onToggleFound: (itemId: string) => void
   onReset: () => void
 }
@@ -25,7 +28,7 @@ function formatClock(totalSeconds: number): string {
  * below. The host taps an item when someone brings it in; finding everything
  * before the buzzer earns the big celebration.
  */
-export default function SchArenaTab({ items, foundIds, themeId, minutes, onToggleFound, onReset }: SchArenaTabProps) {
+export default function SchArenaTab({ items, foundIds, themeId, minutes, hunters, onToggleFound, onReset }: SchArenaTabProps) {
   const totalSeconds = minutes * 60
   const [remaining, setRemaining] = useState(totalSeconds)
   const [timerRunning, setTimerRunning] = useState(false)
@@ -144,11 +147,25 @@ export default function SchArenaTab({ items, foundIds, themeId, minutes, onToggl
               aria-pressed={found}
             >
               <span className="sch-item-mark">{found ? '✓' : '🔍'}</span>
-              {item.text}
+              <span className="sch-item-text">
+                {item.text}
+                {hunters.some((h) => h.found.includes(item.id)) && (
+                  <span className="sch-finders" role="img" aria-label={`Found by ${hunters.filter((h) => h.found.includes(item.id)).map((h) => h.name).join(', ')}`}>
+                    {hunters.filter((h) => h.found.includes(item.id)).slice(0, 6).map((h) => <PlayerAvatar key={h.name} name={h.name} mouth="laugh" />)}
+                  </span>
+                )}
+              </span>
             </button>
           )
         })}
       </div>
+      {hunters.length > 0 && (
+        <ol className="sch-hunters" aria-label="Top hunters">
+          {[...hunters].sort((a, b) => b.found.length - a.found.length).slice(0, 5).map((h) => (
+            <li key={h.name}><PlayerAvatar name={h.name} mouth="laugh" /> {h.name} <b>{h.found.length}</b></li>
+          ))}
+        </ol>
+      )}
       <p className="wyr-instruction">Tap an item when someone brings it in. Tap again to undo.</p>
     </div>
   )

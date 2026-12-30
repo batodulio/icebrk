@@ -1,75 +1,114 @@
-import { GAME_CATALOG } from '../games/shared/gameCatalog'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { STARTER_QUESTIONS } from '../games/would-you-rather/types'
+import CrackEdge from './CrackEdge.jsx'
+import HowToPlayReel from './HowToPlayReel.jsx'
+import Mascot from './Mascot.tsx'
+
+// The real Would You Rather starter deck, minus the pairs too long for the bubble.
+const QUESTIONS = STARTER_QUESTIONS.filter(([a, b]) => a.length + b.length <= 46)
+
+const SHARDS = [
+  { d: 'M0 0l14 4-6 12z', x: -120, y: -60, r: -200, c: '#8338EC' },
+  { d: 'M0 0l18-3-4 15z', x: -56, y: -104, r: 160, c: '#FF7A1F' },
+  { d: 'M0 0l10 10-14 4z', x: 20, y: -112, r: 240, c: '#FFD23F' },
+  { d: 'M0 0l16 6-10 10z', x: 88, y: -34, r: -160, c: '#fff' },
+  { d: 'M0 0l12-6 2 15z', x: 92, y: 60, r: 200, c: '#12B35B' },
+  { d: 'M0 0l9 3-5 9z', x: -84, y: 24, r: 120, c: '#FF7A1F' },
+  { d: 'M0 0l13 2-8 12z', x: 40, y: 104, r: -240, c: '#fff' },
+]
 
 export default function Hero() {
-  return (
-    <div className="hero" id="top">
-      <div className="hero-scene" aria-hidden="true">
-        <span className="blob one" />
-        <span className="blob two" />
-        <span className="blob three" />
-        <span className="confetti c1" />
-        <span className="confetti c2" />
-        <span className="confetti c3" />
-        <span className="confetti c4" />
-        <span className="confetti tri" />
-      </div>
+  // 0 = still just smiling; every tap after that breaks the ice again.
+  const [taps, setTaps] = useState(0)
+  const [question, setQuestion] = useState(null)
+  const stageRef = useRef(null)
 
-      <div className="wrap hero-inner">
-        <div>
-          <span className="hero-eyebrow">Games For Every Gathering!</span>
+  const breakIce = () => {
+    setTaps((n) => n + 1)
+    setQuestion((prev) => {
+      const pool = QUESTIONS.filter((q) => q !== prev)
+      return pool[Math.floor(Math.random() * pool.length)]
+    })
+  }
+
+  // The eyes follow the pointer around the hero.
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage || !window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return
+    let frame = 0
+    const onMove = (e) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const box = stage.getBoundingClientRect()
+        const dx = e.clientX - (box.left + box.width / 2)
+        const dy = e.clientY - (box.top + box.height / 2)
+        const reach = Math.min(1, Math.hypot(dx, dy) / 300)
+        const angle = Math.atan2(dy, dx)
+        stage.style.setProperty('--look-x', `${Math.cos(angle) * reach * 9}px`)
+        stage.style.setProperty('--look-y', `${Math.sin(angle) * reach * 7}px`)
+      })
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [])
+
+  return (
+    <section className="lp-hero" id="top">
+      <div className="wrap lp-hero-inner">
+        <div className="lp-hero-copy">
           <h1>Bonding made simple.</h1>
-          <p className="hero-sub">
+          <p>
             Pick a game, customize it to your group, and watch the room come alive.
             Just instant connection, no pakulo.
           </p>
-          <div className="hero-ctas">
-            <a href="#games" className="btn btn-primary">Browse Games</a>
+          <div className="lp-actions">
+            <a href="#games" className="lp-btn lp-btn-navy">Browse games</a>
+            <Link to="/join" className="lp-btn lp-btn-white">Join a room</Link>
           </div>
+          <HowToPlayReel />
         </div>
 
-        <div className="preview-board">
-          <div className="preview-sticker" aria-hidden="true">✨ 6 games inside</div>
-          <div className="preview-topbar">
-            <span className="preview-dot" style={{ background: 'var(--energy-orange)' }} />
-            <span className="preview-dot" style={{ background: 'var(--sunshine)' }} />
-            <span className="preview-dot" style={{ background: 'var(--vitality-green)' }} />
-          </div>
-          <div className="preview-tabs">
-            <span className="preview-tab">Customize Game</span>
-            <span className="preview-tab active">Play Arena</span>
-          </div>
-          {/* Mini Play Arena: a slowly spinning roulette wheel mid-celebration. */}
-          <div className="preview-arena" aria-hidden="true">
-            <div className="preview-wheel-wrap">
-              <span className="preview-pointer" />
-              <div className="preview-wheel" />
-              <span className="preview-hub">⭐</span>
-              <span className="preview-spark preview-spark-1" />
-              <span className="preview-spark preview-spark-2" />
-              <span className="preview-spark preview-spark-3" />
-              <span className="preview-spark preview-spark-4" />
-            </div>
-            <span className="preview-winner">🎉 Ana wins!</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Scrolling ticker of the actual game catalog — updates itself as games ship.
-          Four identical copies + a -50% translate loop: the track is always wider than
-          the widest viewport, so the loop restarts on an identical frame with no gap. */}
-      <div className="hero-marquee" aria-hidden="true">
-        <div className="hero-marquee-track">
-          {[0, 1, 2, 3].map((copy) => (
-            <span className="hero-marquee-group" key={copy}>
-              {GAME_CATALOG.map((g) => (
-                <span className="hero-marquee-item" key={g.id}>
-                  {g.emoji} {g.title}
-                </span>
+        <div className="lp-ice">
+          <button
+            type="button" ref={stageRef} onClick={breakIce}
+            className={`lp-ice-btn${question ? ' is-asking' : ''}`}
+            aria-label={question ? 'Break the ice again for another question' : 'Break the ice for a question'}
+          >
+            {/* Remounting on each tap replays the break. */}
+            <Mascot key={taps} body="#fff">
+              {SHARDS.map((s, i) => (
+                <g key={i} transform="translate(160 66)">
+                  <path className="lp-shard" d={s.d} fill={s.c}
+                    style={{ '--x': `${s.x}px`, '--y': `${s.y}px`, '--r': `${s.r}deg` }} />
+                </g>
               ))}
-            </span>
-          ))}
+            </Mascot>
+            {question && (
+              <span className="lp-ice-question" key={`q${taps}`} aria-hidden="true">
+                <small>Would you rather</small>
+                <span>{question[0]}</span>
+                <small>or</small>
+                <span>{question[1]}?</span>
+              </span>
+            )}
+          </button>
+          <p className="lp-ice-hint">
+            {question ? (
+              <>Tap for another, or <Link to="/would-you-rather">play the full deck</Link></>
+            ) : (
+              'Tap the ice. It has a question for you.'
+            )}
+          </p>
+          <p className="lp-sr" aria-live="polite">
+            {question ? `Would you rather: ${question[0]}, or ${question[1]}?` : ''}
+          </p>
         </div>
       </div>
-    </div>
+      <CrackEdge color="#fff" />
+    </section>
   )
 }

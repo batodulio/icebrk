@@ -1,13 +1,20 @@
+import { Link } from 'react-router-dom'
+import Crowd from './Crowd.jsx'
+import CrackEdge from './CrackEdge.jsx'
+
 export default function FinalCta() {
   return (
-    <section className="final-cta">
-      <div className="deco-blob" style={{ width: 260, height: 260, background: 'var(--sunshine)', opacity: 0.85, top: -110, right: -90 }} />
-      <div className="deco-blob" style={{ width: 14, height: 14, background: 'var(--white)', top: '40%', left: '14%' }} />
+    <section className="lp-final">
       <div className="wrap">
         <h2>Your next gathering deserves a memory worth keeping</h2>
         <p>Every game is free and ready in seconds.</p>
-        <a href="#games" className="btn btn-yellow">Start Your First Game</a>
+        <div className="lp-actions">
+          <a href="#games" className="lp-btn lp-btn-navy">Start your first game</a>
+          <Link to="/join" className="lp-btn lp-btn-white">Join a room</Link>
+        </div>
       </div>
+      <Crowd />
+      <CrackEdge color="var(--deep)" />
     </section>
   )
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { PlayerAvatar } from '../../components/Mascot'
 import ConfettiBurst from '../shared/ConfettiBurst'
 import { COLOR_THEMES, wedgeTextColor } from '../shared/themes'
 import type { ColorThemeId } from '../shared/types'
@@ -9,6 +10,8 @@ interface BingoArenaTabProps {
   calledNumbers: number[]
   themeId: ColorThemeId
   autoCallSeconds: AutoCallSeconds
+  /** Brkout Room players with a checked BINGO, first to last. */
+  winners: string[]
   onDraw: () => void
   onReset: () => void
 }
@@ -18,7 +21,7 @@ interface BingoArenaTabProps {
  * the middle, the full 75-number tracking board below, and the BINGO! button for
  * when someone in the room shouts it.
  */
-export default function BingoArenaTab({ calledNumbers, themeId, autoCallSeconds, onDraw, onReset }: BingoArenaTabProps) {
+export default function BingoArenaTab({ calledNumbers, themeId, autoCallSeconds, winners, onDraw, onReset }: BingoArenaTabProps) {
   const [autoRunning, setAutoRunning] = useState(false)
   const [celebrating, setCelebrating] = useState(false)
   const [burstKey, setBurstKey] = useState(0)
@@ -49,6 +52,20 @@ export default function BingoArenaTab({ calledNumbers, themeId, autoCallSeconds,
     setCelebrating(true)
     setBurstKey((k) => k + 1)
   }
+
+  // A phone's BINGO has already been checked, so it celebrates by itself. Winners
+  // from before this tab opened were celebrated then.
+  const winnerCount = winners.length
+  const seenRef = useRef(winnerCount)
+  useEffect(() => {
+    if (winnerCount > seenRef.current) {
+      setAutoRunning(false)
+      soundManager.playWinnerFanfare()
+      setCelebrating(true)
+      setBurstKey((k) => k + 1)
+    }
+    seenRef.current = winnerCount
+  }, [winnerCount])
 
   const handleReset = () => {
     setAutoRunning(false)
@@ -101,7 +118,14 @@ export default function BingoArenaTab({ calledNumbers, themeId, autoCallSeconds,
             📣 BINGO!
           </button>
         </div>
-        {celebrating && <p className="wheel-winner-line">🎉 We have a BINGO! Check that card! 🎉</p>}
+        {winners.length > 0 && (
+          <ul className="bng-winners" role="status">
+            {winners.map((name) => (
+              <li key={name}><PlayerAvatar name={name} mouth="laugh" /> {name} has a BINGO!</li>
+            ))}
+          </ul>
+        )}
+        {celebrating && winners.length === 0 && <p className="wheel-winner-line">🎉 We have a BINGO! Check that card! 🎉</p>}
       </div>
 
       <div className="bng-board">

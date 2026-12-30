@@ -3,7 +3,7 @@
 
 // A projector rarely shows more than this, and it keeps a logo crisp.
 const MAX_SIDE = 1024
-// Mirrors MAX_IMAGE_BYTES in server.js.
+// Mirrors MAX_IMAGE_BYTES in server/app.js.
 const MAX_BYTES = 300 * 1024
 
 /** Thrown when a file is unreadable as a picture, or stays too big after shrinking. */

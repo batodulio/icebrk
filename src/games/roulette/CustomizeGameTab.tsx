@@ -1,55 +1,40 @@
 import type { UseParticipantsResult } from '../shared/useParticipants'
+import CustomizeLayout from '../shared/CustomizeLayout'
+import OptionPicker from '../shared/OptionPicker'
 import RosterEditor from '../shared/RosterEditor'
-import UtilitySelect from '../shared/UtilitySelect'
-import { COLOR_THEME_LIST } from '../shared/themes'
+import ThemePicker from '../shared/ThemePicker'
 import type { ColorThemeId } from '../shared/types'
 import { SPIN_SECONDS_OPTIONS, type SpinSeconds } from './types'
 
 interface CustomizeGameTabProps {
   roster: UseParticipantsResult
+  /** Everyone on the wheel: typed names plus Brkout Room players. */
+  playerCount: number
   spinSeconds: SpinSeconds
   onSpinSecondsChange: (value: SpinSeconds) => void
   themeId: ColorThemeId
   onThemeChange: (value: ColorThemeId) => void
+  onPlay: () => void
 }
 
-// Playful emoji per spin length — quick spins feel zappy, long spins feel sloth-y.
-const SPIN_EMOJI: Record<SpinSeconds, string> = {
-  5: '⚡',
-  10: '🚀',
-  15: '🎈',
-  20: '🐢',
-  25: '🦥',
-}
-
-/**
- * Tab 1 — Customize Game: the participant roster (shared RosterEditor) plus the
- * game's settings, built from the shared UtilitySelect block.
- */
-export default function CustomizeGameTab({ roster, spinSeconds, onSpinSecondsChange, themeId, onThemeChange }: CustomizeGameTabProps) {
+/** Tab 1 — Customize Game: the shared roster editor plus the spin time and look. */
+export default function CustomizeGameTab({ roster, playerCount, spinSeconds, onSpinSecondsChange, themeId, onThemeChange, onPlay }: CustomizeGameTabProps) {
   return (
-    <div className="customize-tab">
-      <div className="customize-settings">
-        <h3 className="customize-settings-title">⚙️ Game Settings</h3>
-        <div className="setup-tab">
-          <UtilitySelect
-            label="Spin Timer"
-            accent="var(--sky-blue)"
-            value={String(spinSeconds)}
-            options={SPIN_SECONDS_OPTIONS.map((s) => ({ value: String(s), label: `${SPIN_EMOJI[s]} ${s} seconds` }))}
-            onChange={(value) => onSpinSecondsChange(Number(value) as SpinSeconds)}
+    <CustomizeLayout
+      ready={playerCount >= 2}
+      summary={playerCount >= 2 ? `${playerCount} names on the wheel` : 'Add at least 2 names to spin'}
+      onPlay={onPlay}
+      settings={
+        <>
+          <OptionPicker
+            label="Spin time" value={spinSeconds} onChange={onSpinSecondsChange}
+            options={SPIN_SECONDS_OPTIONS.map((s) => ({ value: s, label: `${s} sec` }))}
           />
-          <UtilitySelect
-            label="Color Theme"
-            accent="var(--purple)"
-            value={themeId}
-            options={COLOR_THEME_LIST.map((t) => ({ value: t.id, label: `${t.emoji} ${t.label}` }))}
-            onChange={(value) => onThemeChange(value as ColorThemeId)}
-          />
-        </div>
-      </div>
-
+          <ThemePicker value={themeId} onChange={onThemeChange} />
+        </>
+      }
+    >
       <RosterEditor roster={roster} />
-    </div>
+    </CustomizeLayout>
   )
 }
